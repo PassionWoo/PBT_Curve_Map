@@ -387,6 +387,12 @@ function cachedTextLines(n){
  return lines;
 }
 function nodeHeightFit(n,text=n.text){const lines=text===n.text?cachedTextLines(n):textLines(text,n.w-22,n.fs,n.highlighted?800:500);return Math.max(64,lines.length*(n.fs*1.33)+25);}
+// Keep the user's height independent of automatic text fitting.
+function rememberNodeHeight(n){if(n.baseH==null)n.baseH=n.h;}
+function syncNodeHeight(n){rememberNodeHeight(n);n.h=Math.max(n.baseH,Math.ceil(nodeHeightFit(n)));}
+function setNodeFont(n,size){if(n.fs===size)return;rememberNodeHeight(n);n.fs=size;syncNodeHeight(n);}
+function setManualNodeHeight(n,height){n.baseH=height;syncNodeHeight(n);}
+function setNodeWidth(n,width){if(n.w===width)return;rememberNodeHeight(n);n.w=width;syncNodeHeight(n);}
 function renderBackground(){
  let s='<rect x="0" y="0" width="1320" height="1110" fill="#fff"/>';
  if(doc.showZones){
@@ -511,7 +517,7 @@ function setMode(m){finishEdit(true);mode=m;connectFrom=null;hint();renderOverla
 function clearSel(){selection={nodes:[],edge:null};}
 function selectNode(id,shift=false){if(shift){const arr=selection.nodes;selection.edge=null;selection.nodes=arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];}else{if(!selection.nodes.includes(id))selection.nodes=[id];selection.edge=null;}renderOverlay();renderInspector();hint();}
 function selectEdge(id){selection={nodes:[],edge:id};renderOverlay();renderInspector();hint();}
-function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:91,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edge:null};});setMode('select');openEditor(n.id,true);}
+function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:91,baseH:91,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edge:null};});setMode('select');openEditor(n.id,true);}
 function newEdge(a,b){mutate(()=>{const e={id:uid(),from:a,to:b,o1:{x:0,y:0},o2:{x:0,y:0},direction:'forward',dash:false,width:DEFAULT_EDGE_WIDTH};doc.edges.push(e);straight(e);selection={nodes:[],edge:e.id};});setMode('select');}
 function deleteSelection(){if(!selection.nodes.length&&!selection.edge)return;mutate(()=>{const rm=new Set(selection.nodes);doc.nodes=doc.nodes.filter(n=>!rm.has(n.id));doc.edges=doc.edges.filter(e=>!rm.has(e.from)&&!rm.has(e.to)&&e.id!==selection.edge);clearSel();});}
 function duplicateSelected(){if(!selection.nodes.length)return;mutate(()=>{const ids=new Map(),copies=[];for(const id of selection.nodes){const n=doc.nodes.find(t=>t.id===id);if(!n)continue;const c=clone(n);c.id=uid();c.x+=28;c.y+=28;ids.set(id,c.id);copies.push(c);}doc.nodes.push(...copies);const newLinks=doc.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({...clone(e),id:uid(),from:ids.get(e.from),to:ids.get(e.to)}));doc.edges.push(...newLinks);selection={nodes:copies.map(n=>n.id),edge:null};});}
@@ -571,7 +577,7 @@ function finishEdit(save){
  const id=editId,raw=$('editText').value,was=editOriginal;
  editId=null;$('textEdit').style.display='none';
  if(save&&raw!==was){const before=JSON.stringify(doc),n=doc.nodes.find(t=>t.id===id);
-  if(n){n.text=raw;n.h=Math.max(n.h,Math.ceil(nodeHeightFit(n,raw)));history(before);render();return;}
+  if(n){rememberNodeHeight(n);n.text=raw;syncNodeHeight(n);history(before);render();return;}
  }
  renderNodes();
 }
@@ -581,7 +587,7 @@ function svgExport(){finishEdit(true);const b=contentBounds(),copy=svg.cloneNode
  return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(copy);}
 async function pngExport(){const source=svgExport(),blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});const b=contentBounds(),canvas=document.createElement('canvas');canvas.width=b.w*2;canvas.height=b.h*2;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const png=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('PNG 변환 실패')),'image/png'));download('PBT_curve_map.png',png,'image/png');}catch(err){alert('PNG 저장 중 오류가 발생했습니다. SVG 저장을 사용해 주세요.\n'+err.message);}finally{URL.revokeObjectURL(url);}}
 function sanitizeImport(o){if(!o||!Array.isArray(o.nodes)||!Array.isArray(o.edges))throw Error('PBT 도식 JSON 파일이 아닙니다.');if(o.nodes.length>1500||o.edges.length>5000)throw Error('너무 큰 파일입니다.');const used=new Set(),nodes=o.nodes.map(n=>{
- if(!n||typeof n.id!=='string')throw Error('메모 형식이 잘못되었습니다.');let id=n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);if(!id||used.has(id))throw Error('메모 ID가 잘못되었습니다.');used.add(id);return{id,x:clamp(Number(n.x)||0,-20000,20000),y:clamp(Number(n.y)||0,-20000,20000),w:clamp(Number(n.w)||180,90,900),h:clamp(Number(n.h)||90,55,900),text:String(n.text??'').slice(0,3000),fs:clamp(Number(n.fs)||17,10,40),highlighted:n.highlighted===true,...(n.highlighted===true&&n.highlightColor==='black'?{highlightColor:'black'}:{})};
+ if(!n||typeof n.id!=='string')throw Error('메모 형식이 잘못되었습니다.');let id=n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);if(!id||used.has(id))throw Error('메모 ID가 잘못되었습니다.');used.add(id);return{id,x:clamp(Number(n.x)||0,-20000,20000),y:clamp(Number(n.y)||0,-20000,20000),w:clamp(Number(n.w)||180,90,900),h:clamp(Number(n.h)||90,55,900),...(typeof n.baseH==='number'&&Number.isFinite(n.baseH)&&n.baseH>=55?{baseH:n.baseH}:{}),text:String(n.text??'').slice(0,3000),fs:clamp(Number(n.fs)||17,10,40),highlighted:n.highlighted===true,...(n.highlighted===true&&n.highlightColor==='black'?{highlightColor:'black'}:{})};
  });const existing=new Set(nodes.map(n=>n.id));const anchor=a=>a&&Number.isFinite(Number(a.x))&&Number.isFinite(Number(a.y))?{x:clamp(Number(a.x),0,1),y:clamp(Number(a.y),0,1)}:undefined;
  const edges=o.edges.filter(e=>e&&existing.has(e.from)&&existing.has(e.to)).map(e=>({id:uid(),from:e.from,to:e.to,o1:{x:clamp(Number(e.o1?.x)||0,-10000,10000),y:clamp(Number(e.o1?.y)||0,-10000,10000)},o2:{x:clamp(Number(e.o2?.x)||0,-10000,10000),y:clamp(Number(e.o2?.y)||0,-10000,10000)},direction:['forward','both','none'].includes(e.direction)?e.direction:'forward',dash:!!e.dash,...(e.width!=null&&Number.isFinite(Number(e.width))?{width:clamp(Number(e.width),MIN_EDGE_WIDTH,MAX_EDGE_WIDTH)}:{}),...(anchor(e.fromAnchor)?{fromAnchor:anchor(e.fromAnchor)}:{}),...(anchor(e.toAnchor)?{toAnchor:anchor(e.toAnchor)}:{})}));return{version:1,nodes,edges,zones:Array.from({length:9},(_,i)=>String(o.zones?.[i]??INITIAL_ZONES[i]).slice(0,60)),showZones:o.showZones!==false,showGrid:!!o.showGrid};}
 
@@ -610,7 +616,7 @@ svg.addEventListener('pointerdown',e=>{
  }
  if(kind==='resize'){
   if(!selection.nodes.includes(id))selectNode(id);
-  drag={type:'resize',id,start:p,sizes:selection.nodes.map(v=>{const n=doc.nodes.find(t=>t.id===v);return{id:v,w:n.w,h:n.h};}),before:JSON.stringify(doc)};
+  drag={type:'resize',id,start:p,sizes:selection.nodes.map(v=>{const n=doc.nodes.find(t=>t.id===v);return{id:v,w:n.w,h:n.h,baseH:n.baseH};}),before:JSON.stringify(doc)};
  }else if(kind==='control'){
   if(selection.edge!==id)selectEdge(id);drag={type:'control',id,h:target.dataset.handle,before:JSON.stringify(doc)};
  }else if(kind==='endpoint'){
@@ -652,7 +658,13 @@ svg.addEventListener('pointermove',e=>{
  }
  if(drag.type==='resize'){
   const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
-  for(const o of drag.sizes){const n=doc.nodes.find(t=>t.id===o.id);if(n){n.w=Math.round(clamp(o.w+dx,90,900));n.h=Math.round(clamp(o.h+dy,55,900));}}
+  for(const o of drag.sizes){const n=doc.nodes.find(t=>t.id===o.id);if(!n)continue;
+    const width=Math.round(clamp(o.w+dx,90,900)),height=Math.round(clamp(o.h+dy,55,900));
+    n.w=width;n.h=o.h;
+    if(o.baseH==null)delete n.baseH;else n.baseH=o.baseH;
+    if(height!==o.h)setManualNodeHeight(n,height);
+    else if(width!==o.w)syncNodeHeight(n);
+   }
  }
  if(drag.type==='control'){const ed=doc.edges.find(t=>t.id===drag.id),g=ed&&geom(ed);if(ed&&g){const anch=drag.h==='1'?g.p0:g.p3;ed['o'+drag.h]={x:Math.round(p.x-anch.x),y:Math.round(p.y-anch.y)};}}
  if(drag.type==='endpoint'){drag.preview=p;const edge=doc.edges.find(t=>t.id===drag.id);drag.hoverId=edge?(endpointTarget(p,edge,drag.h)?.id??null):null;}
@@ -783,13 +795,15 @@ $('inspector').addEventListener('input',event=>{
  if(value!==rawValue)event.target.value=String(value);
  if(id==='insFontSlider'){
   const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
-  n.fs=clamp(Math.round(value),15,40);
-  n.h=Math.max(n.h,Math.ceil(nodeHeightFit(n)));
+  setNodeFont(n,clamp(Math.round(value),15,40));
+  const height=$('insHeight');if(height)height.value=String(Math.round(n.h));
   const number=$('insFont');if(number)number.value=String(n.fs);
   renderNodes();renderLinks();renderOverlay();
  }else if(id==='insBatchFontSlider'){
   const selected=new Set(selection.nodes),size=clamp(Math.round(value),15,40);
-  for(const n of doc.nodes){if(selected.has(n.id)){n.fs=size;n.h=Math.max(n.h,Math.ceil(nodeHeightFit(n)));}}
+  const nodes=doc.nodes.filter(n=>selected.has(n.id));
+  for(const n of nodes)setNodeFont(n,size);
+  const height=$('insBatchHeight');if(height)height.value=nodes.length&&nodes.every(n=>n.h===nodes[0].h)?String(nodes[0].h):'';
   const number=$('insBatchFont');if(number)number.value=String(size);
   renderNodes();renderLinks();renderOverlay();
  }else{
@@ -807,15 +821,15 @@ $('inspector').addEventListener('change',e=>{
  const n=selection.nodes.length===1?doc.nodes.find(t=>t.id===selection.nodes[0]):null;
  const ed=selection.edge?doc.edges.find(t=>t.id===selection.edge):null;
  if(n&&['insWidth','insHeight','insFont'].includes(e.target.id))mutate(()=>{
-  if(e.target.id==='insWidth')n.w=clamp(Number(e.target.value)||n.w,90,900);
-  if(e.target.id==='insHeight')n.h=clamp(Number(e.target.value)||n.h,55,900);
-  if(e.target.id==='insFont'){n.fs=clamp(Number(e.target.value)||n.fs,15,40);n.h=Math.max(n.h,Math.ceil(nodeHeightFit(n)));}
+  if(e.target.id==='insWidth')setNodeWidth(n,clamp(Number(e.target.value)||n.w,90,900));
+  if(e.target.id==='insHeight')setManualNodeHeight(n,clamp(Number(e.target.value)||n.h,55,900));
+  if(e.target.id==='insFont')setNodeFont(n,clamp(Number(e.target.value)||n.fs,15,40));
  });
  if(selection.nodes.length>1&&['insBatchWidth','insBatchHeight','insBatchFont'].includes(e.target.id)&&e.target.value.trim()!==''){
   const value=Number(e.target.value);if(!Number.isFinite(value))return;
   const key=({insBatchWidth:'w',insBatchHeight:'h',insBatchFont:'fs'})[e.target.id];
   const min=key==='w'?90:key==='h'?55:15,max=key==='fs'?40:900;
-  mutate(()=>{for(const node of doc.nodes){if(selection.nodes.includes(node.id))node[key]=Math.round(clamp(value,min,max));}});
+  mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=Math.round(clamp(value,min,max));if(key==='fs')setNodeFont(node,size);else if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
  }
  if(ed&&['insDir','insDash'].includes(e.target.id))mutate(()=>{
   if(e.target.id==='insDir')ed.direction=e.target.value;
