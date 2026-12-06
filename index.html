@@ -59,13 +59,15 @@ button:disabled{cursor:not-allowed;opacity:.35}button.iconbtn{width:calc(34px * 
 .field textarea{min-height:95px;resize:vertical;line-height:1.5}
 .fieldrow{display:flex;gap:8px}.fieldrow>*{width:50%;flex:1;min-width:0}
 .actionrow{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.actionrow>button{flex:1}
-/* 노드 강조: 흑색·적색 2개 버튼. 선택 상태와 무관하게 버튼 색상 고정 */
-.ins-highlight-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:17px}
+/* 노드 강조: 흑색·적색·청색 3개 버튼. 선택 상태와 무관하게 버튼 색상 고정 */
+.ins-highlight-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:17px}
 .ins-highlight-row button{width:100%;min-width:0;padding:12px 3px;border-radius:7px;color:#fff;font-weight:800}
 .ins-highlight-black,.ins-highlight-black.active{background:#202020;border:1.5px solid #202020;color:#fff}
 .ins-highlight-black:hover,.ins-highlight-black.active:hover{background:#202020;border-color:#202020;color:#fff}
 .ins-highlight-red,.ins-highlight-red.active{background:#b4232d;border:1.5px solid #b4232d;color:#fff}
 .ins-highlight-red:hover,.ins-highlight-red.active:hover{background:#b4232d;border-color:#b4232d;color:#fff}
+.ins-highlight-blue,.ins-highlight-blue.active{background:#2458a6;border:1.5px solid #2458a6;color:#fff}
+.ins-highlight-blue:hover,.ins-highlight-blue.active:hover{background:#2458a6;border-color:#2458a6;color:#fff}
 .ins-highlight-row button:focus-visible{outline:2px solid #777;outline-offset:3px}
 #inspector .field:first-child{margin-top:0}
 #inspector .fieldrow>.field{margin-top:0}
@@ -446,11 +448,13 @@ function renderLinks(){layerLinks.innerHTML=doc.edges.map(e=>{
  const width=edgeWidth(e);
  return `<g data-kind="edge" data-id="${esc(e.id)}"><path d="${g.d}" fill="none" stroke="#171717" stroke-width="${width}" ${e.dash?'stroke-dasharray="9 7"':''} ${start}${end}/><path d="${g.d}" fill="none" stroke="transparent" stroke-width="${Math.max(17,width+10)}" pointer-events="stroke"/></g>`;
 }).join('');}
+function nodeHighlightColor(n){return !n.highlighted?null:n.highlightColor==='black'?'black':n.highlightColor==='blue'?'blue':'red';}
+function nodeHighlightInk(n){const color=nodeHighlightColor(n);return color==='red'?'#b4232d':color==='blue'?'#2458a6':null;}
 function renderNodes(){layerNodes.innerHTML=doc.nodes.map(n=>{
  const lines=cachedTextLines(n),height=n.fs*1.35,start=n.y+(n.h-(lines.length-1)*height)/2+ n.fs*.34;
  const s=lines.map((line,i)=>`<tspan x="${n.x+n.w/2}" y="${(start+i*height).toFixed(2)}">${esc(line)}</tspan>`).join('');
- const emphasized=!!n.highlighted,ink=emphasized&&n.highlightColor!=='black'?'#b4232d':'#161616';
- return `<g data-kind="node" data-id="${esc(n.id)}" class="${editId===n.id?'editing':''}"><rect class="node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" style="fill:#fff;stroke:${ink};stroke-width:${emphasized?'3.5':'2'}"/><text text-anchor="middle" font-family="system-ui,-apple-system,'Malgun Gothic',sans-serif" font-size="${n.fs}" fill="${emphasized&&n.highlightColor!=='black'?'#b4232d':'#111'}" font-weight="${emphasized?'800':'500'}">${s}</text></g>`;
+ const emphasized=!!n.highlighted,accent=nodeHighlightInk(n),ink=accent||'#161616';
+ return `<g data-kind="node" data-id="${esc(n.id)}" class="${editId===n.id?'editing':''}"><rect class="node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" style="fill:#fff;stroke:${ink};stroke-width:${emphasized?'3.5':'2'}"/><text text-anchor="middle" font-family="system-ui,-apple-system,'Malgun Gothic',sans-serif" font-size="${n.fs}" fill="${accent||'#111'}" font-weight="${emphasized?'800':'500'}">${s}</text></g>`;
 }).join('');}
 function findNodeAt(p,excludeId=null){
  // Reverse order matches the visually topmost memo on the canvas.
@@ -574,9 +578,8 @@ function renderInspector(){
  if(!active){el.innerHTML='';return;}
  let html='';
  const emphasizeButton=nodes=>{
-  const black=nodes.length>0&&nodes.every(n=>n.highlighted&&n.highlightColor==='black');
-  const red=nodes.length>0&&nodes.every(n=>n.highlighted&&n.highlightColor!=='black');
-  return `<div class="ins-highlight-row"><button type="button" class="ins-highlight-black${black?' active':''}" data-ins-action="highlight-black" aria-pressed="${black}" title="흑색 강조 적용·해제">흑색 강조</button><button type="button" class="ins-highlight-red${red?' active':''}" data-ins-action="highlight-red" aria-pressed="${red}" title="적색 강조 적용·해제">적색 강조</button></div>`;
+  const choices=[['black','흑색'],['red','적색'],['blue','청색']];
+  return `<div class="ins-highlight-row">${choices.map(([color,label])=>{const active=nodes.length>0&&nodes.every(n=>nodeHighlightColor(n)===color);return `<button type="button" class="ins-highlight-${color}${active?' active':''}" data-ins-action="highlight-${color}" aria-pressed="${active}" title="${label} 강조 적용·해제">${label} 강조</button>`;}).join('')}</div>`;
  };
  if(selection.nodes.length===1){
   const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
@@ -602,7 +605,7 @@ function positionEditor(){
  editor.style.width=(n.w*z)+'px';
  editor.style.height=(n.h*z)+'px';
  ta.style.fontSize=(n.fs*z)+'px';
- ta.style.color=n.highlighted&&n.highlightColor!=='black'?'#b4232d':'#111';
+ ta.style.color=nodeHighlightInk(n)||'#111';
  ta.style.fontWeight=n.highlighted?'800':'500';
  ta.style.lineHeight=(n.fs*1.35*z)+'px';
  ta.style.fontFamily="system-ui,-apple-system,'Malgun Gothic',sans-serif";
@@ -634,7 +637,7 @@ function svgExport(){finishEdit(true);const b=contentBounds(),copy=svg.cloneNode
  return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(copy);}
 async function pngExport(){const source=svgExport(),blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});const b=contentBounds(),canvas=document.createElement('canvas');canvas.width=b.w*2;canvas.height=b.h*2;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const png=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('PNG 변환 실패')),'image/png'));download('PBT_curve_map.png',png,'image/png');}catch(err){alert('PNG 저장 중 오류가 발생했습니다. SVG 저장을 사용해 주세요.\n'+err.message);}finally{URL.revokeObjectURL(url);}}
 function sanitizeImport(o){if(!o||!Array.isArray(o.nodes)||!Array.isArray(o.edges))throw Error('PBT 도식 JSON 파일이 아닙니다.');if(o.nodes.length>1500||o.edges.length>5000)throw Error('너무 큰 파일입니다.');const used=new Set(),nodes=o.nodes.map(n=>{
- if(!n||typeof n.id!=='string')throw Error('메모 형식이 잘못되었습니다.');let id=n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);if(!id||used.has(id))throw Error('메모 ID가 잘못되었습니다.');used.add(id);return{id,x:clamp(Number(n.x)||0,-20000,20000),y:clamp(Number(n.y)||0,-20000,20000),w:clamp(Number(n.w)||180,90,900),h:clamp(Number(n.h)||90,55,900),...(typeof n.baseH==='number'&&Number.isFinite(n.baseH)&&n.baseH>=55?{baseH:n.baseH}:{}),text:String(n.text??'').slice(0,3000),fs:clamp(Number(n.fs)||17,10,40),highlighted:n.highlighted===true,...(n.highlighted===true&&n.highlightColor==='black'?{highlightColor:'black'}:{})};
+ if(!n||typeof n.id!=='string')throw Error('메모 형식이 잘못되었습니다.');let id=n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);if(!id||used.has(id))throw Error('메모 ID가 잘못되었습니다.');used.add(id);return{id,x:clamp(Number(n.x)||0,-20000,20000),y:clamp(Number(n.y)||0,-20000,20000),w:clamp(Number(n.w)||180,90,900),h:clamp(Number(n.h)||90,55,900),...(typeof n.baseH==='number'&&Number.isFinite(n.baseH)&&n.baseH>=55?{baseH:n.baseH}:{}),text:String(n.text??'').slice(0,3000),fs:clamp(Number(n.fs)||17,10,40),highlighted:n.highlighted===true,...(n.highlighted===true&&['black','blue'].includes(n.highlightColor)?{highlightColor:n.highlightColor}:{})};
  });const existing=new Set(nodes.map(n=>n.id));const anchor=a=>a&&Number.isFinite(Number(a.x))&&Number.isFinite(Number(a.y))?{x:clamp(Number(a.x),0,1),y:clamp(Number(a.y),0,1)}:undefined;
  const edges=o.edges.filter(e=>e&&existing.has(e.from)&&existing.has(e.to)).map(e=>({id:uid(),from:e.from,to:e.to,o1:{x:clamp(Number(e.o1?.x)||0,-10000,10000),y:clamp(Number(e.o1?.y)||0,-10000,10000)},o2:{x:clamp(Number(e.o2?.x)||0,-10000,10000),y:clamp(Number(e.o2?.y)||0,-10000,10000)},direction:['forward','both','none'].includes(e.direction)?e.direction:'forward',dash:!!e.dash,...(e.width!=null&&Number.isFinite(Number(e.width))?{width:clamp(Number(e.width),MIN_EDGE_WIDTH,MAX_EDGE_WIDTH)}:{}),...(anchor(e.fromAnchor)?{fromAnchor:anchor(e.fromAnchor)}:{}),...(anchor(e.toAnchor)?{toAnchor:anchor(e.toAnchor)}:{})}));return{version:1,nodes,edges,zones:Array.from({length:9},(_,i)=>String(o.zones?.[i]??INITIAL_ZONES[i]).slice(0,60)),showZones:o.showZones!==false,showGrid:!!o.showGrid};}
 
@@ -793,8 +796,8 @@ document.addEventListener('pointerdown',e=>{
 function toggleSelectedHighlight(color){
  if(!selection.nodes.length)return;
  const selected=new Set(selection.nodes),target=doc.nodes.filter(n=>selected.has(n.id));
- const all=target.every(n=>n.highlighted&&(color==='black'?n.highlightColor==='black':n.highlightColor!=='black'));
- mutate(()=>{for(const n of target){n.highlighted=!all;if(all)delete n.highlightColor;else if(color==='black')n.highlightColor='black';else delete n.highlightColor;}});
+ const all=target.every(n=>nodeHighlightColor(n)===color);
+ mutate(()=>{for(const n of target){n.highlighted=!all;if(all||color==='red')delete n.highlightColor;else n.highlightColor=color;}});
 }
 $('fitBtn').onclick=fit;
 
@@ -882,7 +885,7 @@ $('inspector').addEventListener('click',e=>{const btn=e.target.closest('[data-in
   const delta=action==='font-minus'?-NODE_STEP:NODE_STEP;
   mutate(()=>{for(const n of doc.nodes){if(selection.nodes.includes(n.id))setNodeFont(n,clampNodeFont(n.fs+delta));}});return;
  }
- if(action==='highlight-black'||action==='highlight-red'){toggleSelectedHighlight(action==='highlight-black'?'black':'red');return;}
+ if(['highlight-black','highlight-red','highlight-blue'].includes(action)){toggleSelectedHighlight(action.slice(10));return;}
  if(action==='delete'){deleteSelection();return;}
  if(action==='duplicate'){duplicateSelected();return;}
  if(action==='edit'){if(selection.nodes[0])openEditor(selection.nodes[0]);return;}
