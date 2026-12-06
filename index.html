@@ -203,8 +203,11 @@ const W=1320,H=1110,CW=440,RH=370;
 const DEFAULT_EDGE_WIDTH=2.2,MIN_EDGE_WIDTH=1,MAX_EDGE_WIDTH=5;
 const edgeWidth=e=>clamp(Number.isFinite(Number(e.width))?Number(e.width):DEFAULT_EDGE_WIDTH,MIN_EDGE_WIDTH,MAX_EDGE_WIDTH);
 const DEFAULT_NODE_FONT=20;
-// 슬라이더의 기본값 근처에서만 자동으로 맞춥니다. 숫자 직접 입력은 그대로 유지합니다.
+// 화살표 슬라이더의 기본값 근처에서만 자동으로 맞춥니다.
 const snapSliderValue=(v,base,margin)=>Math.abs(v-base)<=margin+1e-9?base:v;
+const NODE_STEP=5;
+const snapNodeDelta=v=>Math.sign(v)*Math.round(Math.abs(v)/NODE_STEP)*NODE_STEP;
+const snapNodeFont=v=>clamp(Math.round(v/NODE_STEP)*NODE_STEP,15,40);
 const INITIAL_ZONES=['Attention','Cognition','Self','Affect','Behaviour','Motivation','Biophysiological','Context','Sociocultural'];
 const $=id=>document.getElementById(id);
 const svg=$('paper'), stage=$('stage'), layerBg=$('background-layer'), layerLinks=$('links-layer'), layerNodes=$('nodes-layer'), layerOverlay=$('overlay-layer');
@@ -533,12 +536,12 @@ function renderInspector(){
  };
  if(selection.nodes.length===1){
   const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
-  html=`<h2>노드 설정</h2><div class="fieldrow"><label class="field">너비<input id="insWidth" type="number" min="90" max="900" value="${Math.round(n.w)}" /></label><label class="field">높이<input id="insHeight" type="number" min="55" max="900" value="${Math.round(n.h)}" /></label></div><label class="field">글자 크기<input id="insFontSlider" class="setting-slider" type="range" min="15" max="40" step="1" value="${clamp(n.fs,15,40)}" aria-label="글자 크기 슬라이더"/><input id="insFont" type="number" min="15" max="40" value="${n.fs}" aria-label="글자 크기 수치 입력"/></label>${emphasizeButton([n])}`;
+  html=`<h2>노드 설정</h2><div class="fieldrow"><label class="field">너비<input id="insWidth" type="number" min="90" max="900" step="5" value="${Math.round(n.w)}" /></label><label class="field">높이<input id="insHeight" type="number" min="55" max="900" step="5" value="${Math.round(n.h)}" /></label></div><label class="field">글자 크기<input id="insFontSlider" class="setting-slider" type="range" min="15" max="40" step="5" value="${snapNodeFont(n.fs)}" aria-label="글자 크기 슬라이더"/></label>${emphasizeButton([n])}`;
  }else if(selection.nodes.length>1){
   const nodes=doc.nodes.filter(n=>selection.nodes.includes(n.id));
   const common=k=>nodes.every(n=>n[k]===nodes[0][k])?String(nodes[0][k]):'';
-  const fld=(id,title,key,min,max)=>`<label class="field">${title}<input id="${id}" type="number" min="${min}" max="${max}" value="${common(key)}" placeholder="혼합" /></label>`;
-  html=`<h2>노드 설정</h2><div class="fieldrow">${fld('insBatchWidth','너비','w',90,900)}${fld('insBatchHeight','높이','h',55,900)}</div><label class="field">글자 크기<input id="insBatchFontSlider" class="setting-slider" type="range" min="15" max="40" step="1" value="${nodes.every(n=>n.fs===nodes[0].fs)?clamp(nodes[0].fs,15,40):20}" aria-label="여러 노드의 글자 크기 슬라이더"/></label>${fld('insBatchFont','글자 크기 수치 입력','fs',15,40)}${emphasizeButton(nodes)}`;
+  const fld=(id,title,key,min,max)=>`<label class="field">${title}<input id="${id}" type="number" min="${min}" max="${max}" step="5" value="${common(key)}" placeholder="혼합" /></label>`;
+  html=`<h2>노드 설정</h2><div class="fieldrow">${fld('insBatchWidth','너비','w',90,900)}${fld('insBatchHeight','높이','h',55,900)}</div><label class="field">글자 크기<input id="insBatchFontSlider" class="setting-slider" type="range" min="15" max="40" step="5" value="${nodes.every(n=>n.fs===nodes[0].fs)?snapNodeFont(nodes[0].fs):20}" aria-label="여러 노드의 글자 크기 슬라이더"/></label>${emphasizeButton(nodes)}`;
  }else if(selection.edge){
   const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
   html=`<h2>화살표 설정</h2><label class="field">화살표 굵기 <output id="insEdgeWidthValue" class="slider-value">${edgeWidth(e).toFixed(1)}</output><input id="insEdgeWidthSlider" class="setting-slider" type="range" min="1" max="5" step="0.2" value="${edgeWidth(e)}" aria-label="화살표 굵기 슬라이더"/></label><label class="field">화살표 모양<select id="insDir"><option value="forward" ${e.direction==='forward'?'selected':''}>→ 단방향</option><option value="both" ${e.direction==='both'?'selected':''}>↔ 양방향</option><option value="none" ${e.direction==='none'?'selected':''}>— 화살촉 없음</option></select></label><label class="checkbox"><input id="insDash" type="checkbox" ${e.dash?'checked':''}> 점선으로 표시</label><div class="actionrow"><button data-ins-action="straight">직선화</button><button data-ins-action="curve">곡선 자동</button><button data-ins-action="reverse">방향 반전</button></div>`;
@@ -659,7 +662,7 @@ svg.addEventListener('pointermove',e=>{
  if(drag.type==='resize'){
   const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
   for(const o of drag.sizes){const n=doc.nodes.find(t=>t.id===o.id);if(!n)continue;
-    const width=Math.round(clamp(o.w+dx,90,900)),height=Math.round(clamp(o.h+dy,55,900));
+    const width=clamp(o.w+snapNodeDelta(dx),90,900),height=clamp(o.h+snapNodeDelta(dy),55,900);
     n.w=width;n.h=o.h;
     if(o.baseH==null)delete n.baseH;else n.baseH=o.baseH;
     if(height!==o.h)setManualNodeHeight(n,height);
@@ -788,23 +791,20 @@ $('inspector').addEventListener('input',event=>{
  if(!['insFontSlider','insBatchFontSlider','insEdgeWidthSlider'].includes(id))return;
  if(sliderBefore===null)sliderBefore=JSON.stringify(doc);
  const rawValue=Number(event.target.value);
- const value=event.target.dataset.keyboardAdjusting==='true'?rawValue:
-  id==='insEdgeWidthSlider'
-   ? snapSliderValue(rawValue,DEFAULT_EDGE_WIDTH,0.35)
-   : snapSliderValue(rawValue,DEFAULT_NODE_FONT,1);
+ const value=id==='insEdgeWidthSlider'
+   ? (event.target.dataset.keyboardAdjusting==='true'?rawValue:snapSliderValue(rawValue,DEFAULT_EDGE_WIDTH,0.35))
+   : snapNodeFont(rawValue);
  if(value!==rawValue)event.target.value=String(value);
  if(id==='insFontSlider'){
   const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
-  setNodeFont(n,clamp(Math.round(value),15,40));
+  setNodeFont(n,value);
   const height=$('insHeight');if(height)height.value=String(Math.round(n.h));
-  const number=$('insFont');if(number)number.value=String(n.fs);
   renderNodes();renderLinks();renderOverlay();
  }else if(id==='insBatchFontSlider'){
-  const selected=new Set(selection.nodes),size=clamp(Math.round(value),15,40);
+  const selected=new Set(selection.nodes),size=value;
   const nodes=doc.nodes.filter(n=>selected.has(n.id));
   for(const n of nodes)setNodeFont(n,size);
   const height=$('insBatchHeight');if(height)height.value=nodes.length&&nodes.every(n=>n.h===nodes[0].h)?String(nodes[0].h):'';
-  const number=$('insBatchFont');if(number)number.value=String(size);
   renderNodes();renderLinks();renderOverlay();
  }else{
   const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
@@ -820,16 +820,15 @@ $('inspector').addEventListener('change',e=>{
  }
  const n=selection.nodes.length===1?doc.nodes.find(t=>t.id===selection.nodes[0]):null;
  const ed=selection.edge?doc.edges.find(t=>t.id===selection.edge):null;
- if(n&&['insWidth','insHeight','insFont'].includes(e.target.id))mutate(()=>{
+ if(n&&['insWidth','insHeight'].includes(e.target.id))mutate(()=>{
   if(e.target.id==='insWidth')setNodeWidth(n,clamp(Number(e.target.value)||n.w,90,900));
   if(e.target.id==='insHeight')setManualNodeHeight(n,clamp(Number(e.target.value)||n.h,55,900));
-  if(e.target.id==='insFont')setNodeFont(n,clamp(Number(e.target.value)||n.fs,15,40));
  });
- if(selection.nodes.length>1&&['insBatchWidth','insBatchHeight','insBatchFont'].includes(e.target.id)&&e.target.value.trim()!==''){
+ if(selection.nodes.length>1&&['insBatchWidth','insBatchHeight'].includes(e.target.id)&&e.target.value.trim()!==''){
   const value=Number(e.target.value);if(!Number.isFinite(value))return;
-  const key=({insBatchWidth:'w',insBatchHeight:'h',insBatchFont:'fs'})[e.target.id];
-  const min=key==='w'?90:key==='h'?55:15,max=key==='fs'?40:900;
-  mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=Math.round(clamp(value,min,max));if(key==='fs')setNodeFont(node,size);else if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
+  const key=e.target.id==='insBatchWidth'?'w':'h';
+   const min=key==='w'?90:55;
+   mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=Math.round(clamp(value,min,900));if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
  }
  if(ed&&['insDir','insDash'].includes(e.target.id))mutate(()=>{
   if(e.target.id==='insDir')ed.direction=e.target.value;
