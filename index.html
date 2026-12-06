@@ -74,6 +74,11 @@ button:disabled{cursor:not-allowed;opacity:.35}button.iconbtn{width:calc(34px * 
 #inspector .field input.setting-slider{appearance:auto;display:block;width:100%;height:24px;min-height:24px;padding:0;margin:10px 0 7px;border:0;background:transparent;accent-color:#333;cursor:pointer;touch-action:pan-y}
 #inspector .slider-value{float:right;color:#555;font-weight:700;font-size:calc(11px * var(--ui-scale));font-variant-numeric:tabular-nums}
 #inspector .field input[type=number]{font-variant-numeric:tabular-nums}
+#inspector .font-stepper{display:flex;align-items:stretch;width:100%;margin-top:6px}
+#inspector .font-stepper button{flex:0 0 25%;border-radius:5px 0 0 5px;font-size:calc(16px * var(--ui-scale));padding:8px 0}
+#inspector .font-stepper button:last-child{border-radius:0 5px 5px 0}
+#inspector .font-stepper input{flex:1;min-width:0;width:0;margin:0;border-radius:0;border-left:0;border-right:0;text-align:center;appearance:textfield;-moz-appearance:textfield}
+#inspector .font-stepper input::-webkit-inner-spin-button,#inspector .font-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #inspector .fieldrow{margin-top:2px}
 hr{border:0;border-top:1px solid #e7e7e7;margin:16px 0}
 .checkbox{display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--ui-scale));margin:11px 0;color:#424242;cursor:pointer}.checkbox input{accent-color:#222;width:15px;height:15px}
@@ -206,8 +211,9 @@ const DEFAULT_NODE_FONT=20;
 // 화살표 슬라이더의 기본값 근처에서만 자동으로 맞춥니다.
 const snapSliderValue=(v,base,margin)=>Math.abs(v-base)<=margin+1e-9?base:v;
 const NODE_STEP=5;
-const snapNodeDelta=v=>Math.sign(v)*Math.round(Math.abs(v)/NODE_STEP)*NODE_STEP;
-const snapNodeFont=v=>clamp(Math.round(v/NODE_STEP)*NODE_STEP,15,40);
+const snapNodeSize=(v,min,max=900)=>clamp(Math.round(v/NODE_STEP)*NODE_STEP,min,max);
+const ceilNodeSize=v=>Math.ceil(v/NODE_STEP)*NODE_STEP;
+const clampNodeFont=v=>clamp(Math.round(v),15,40);
 const INITIAL_ZONES=['Attention','Cognition','Self','Affect','Behaviour','Motivation','Biophysiological','Context','Sociocultural'];
 const $=id=>document.getElementById(id);
 const svg=$('paper'), stage=$('stage'), layerBg=$('background-layer'), layerLinks=$('links-layer'), layerNodes=$('nodes-layer'), layerOverlay=$('overlay-layer');
@@ -224,7 +230,7 @@ const measureCtx=document.createElement('canvas').getContext('2d');
 
 // JSON으로 제공된 사용자 도식을 원본 그대로 기본 예제에 반영합니다.
 const BUILTIN_EXAMPLE={"version":1,"nodes":[{"id":"idmwm6hhp014yzib0","x":531,"y":32,"w":200,"h":91,"text":"높은 기대","fs":20,"highlighted":true},{"id":"idmwm6hl2kj8wjjsv","x":138,"y":501,"w":200,"h":91,"text":"실패에 대한 예기불안","fs":20,"highlighted":true},{"id":"idmwm6hoyki5v7gif","x":533,"y":476,"w":200,"h":91,"text":"회피/미루기","fs":20,"highlighted":true},{"id":"idmwm6hu4d8472jio","x":518,"y":786,"w":200,"h":91,"text":"마감에 쫓기는 상황","fs":20,"highlighted":false},{"id":"idmwm6i3akbhqznst","x":626,"y":199,"w":200,"h":91,"text":"자책","fs":20,"highlighted":false},{"id":"idmwm6ic9oyl33fvv","x":968,"y":35,"w":200,"h":91,"text":"\"게으른 나\"","fs":20,"highlighted":false},{"id":"idmwm6kskczlhrx5e","x":1101,"y":185,"w":200,"h":91,"text":"유능감 저하","fs":20,"highlighted":false},{"id":"idmwm6l4okqo6334s","x":996,"y":498,"w":200,"h":91,"text":"동기저하\n(다시 시작이 어려워짐)","fs":20,"highlighted":false},{"id":"idmwm7yqtfn2g5v2z","x":122,"y":889,"w":200,"h":91,"text":"식은땀, 답답한 느낌","fs":20,"highlighted":false},{"id":"idmwm7z3eack59o93","x":561,"y":939,"w":200,"h":91,"text":"과제 제출 실패","fs":20,"highlighted":false},{"id":"idmwm7z9jumkcxxf3","x":962,"y":880,"w":200,"h":91,"text":"교수님/동료들의\n부정적인 평가","fs":20,"highlighted":false},{"id":"idmwm801mym28u7wv","x":118,"y":142,"w":200,"h":91,"text":"나 자신에 초점","fs":20,"highlighted":false}],"edges":[{"id":"idmwmfcpj3lmygp5a","from":"idmwm6hhp014yzib0","to":"idmwm6hl2kj8wjjsv","o1":{"x":-72,"y":176},"o2":{"x":-8,"y":-209},"direction":"forward","dash":false,"fromAnchor":{"x":0,"y":0.475}},{"id":"idmwmfcpj3mbmylz0","from":"idmwm6hl2kj8wjjsv","to":"idmwm6hoyki5v7gif","o1":{"x":50,"y":37},"o2":{"x":-74,"y":44},"direction":"forward","dash":false,"width":2.2},{"id":"idmwmfcpj3emody4p","from":"idmwm6hoyki5v7gif","to":"idmwm6hu4d8472jio","o1":{"x":-72,"y":70},"o2":{"x":-89,"y":-92},"direction":"forward","dash":false},{"id":"idmwmfcpj38m2oxh2","from":"idmwm6i3akbhqznst","to":"idmwm6ic9oyl33fvv","o1":{"x":39,"y":-84},"o2":{"x":-113,"y":-12},"direction":"forward","dash":false,"fromAnchor":{"x":0.488,"y":0},"toAnchor":{"x":0,"y":0.555}},{"id":"idmwmfcpj31cwbvsm","from":"idmwm6kskczlhrx5e","to":"idmwm6l4okqo6334s","o1":{"x":21,"y":125},"o2":{"x":-14,"y":-105},"direction":"forward","dash":false},{"id":"idmwmfcpj3dlo3arv","from":"idmwm6hu4d8472jio","to":"idmwm7yqtfn2g5v2z","o1":{"x":-86,"y":-10},"o2":{"x":87.57029253354591,"y":-19.60485261382964},"direction":"forward","dash":false,"fromAnchor":{"x":0,"y":0.484}},{"id":"idmwmfcpj3b75ahct","from":"idmwm7yqtfn2g5v2z","to":"idmwm7z3eack59o93","o1":{"x":74.43522161204126,"y":27.135458220417476},"o2":{"x":-78.20477838795873,"y":12.686526181582574},"direction":"forward","dash":false},{"id":"idmwmfcpj34lre8pg","from":"idmwm7z3eack59o93","to":"idmwm7z9jumkcxxf3","o1":{"x":64.37442443115614,"y":12.192049467105765},"o2":{"x":-59.46557556884384,"y":27.505597854202524},"direction":"forward","dash":false},{"id":"idmwmfcpj3m2oi4p0","from":"idmwm6l4okqo6334s","to":"idmwm6hoyki5v7gif","o1":{"x":-93.73074702825942,"y":-24.476293962208594},"o2":{"x":95.62925297174057,"y":-15.4786265755996},"direction":"forward","dash":false,"width":2.2},{"id":"idmwmfcpj32r12daf","from":"idmwm7z9jumkcxxf3","to":"idmwm801mym28u7wv","o1":{"x":-179,"y":-404},"o2":{"x":397,"y":190},"direction":"forward","dash":false,"toAnchor":{"x":1,"y":0.876}},{"id":"idmwmfcpj33njfxwf","from":"idmwm801mym28u7wv","to":"idmwm6i3akbhqznst","o1":{"x":132.69850831541373,"y":28.15706969678648},"o2":{"x":-135.14149168458624,"y":11.768258507975295},"direction":"forward","dash":false},{"id":"idmwmfcpj34yzagvg","from":"idmwm6ic9oyl33fvv","to":"idmwm6kskczlhrx5e","o1":{"x":68,"y":29},"o2":{"x":9,"y":-41},"direction":"forward","dash":false,"fromAnchor":{"x":1,"y":0.467},"toAnchor":{"x":0.591,"y":0}}],"zones":["Attention","Cognition","Self","Affect","Behaviour","Motivation","Biophysiological","Context","Sociocultural"],"showZones":true,"showGrid":false};
-function addSample(){return clone(BUILTIN_EXAMPLE);}
+function addSample(){return normalizeNodeSizes(clone(BUILTIN_EXAMPLE));}
 
 // 이전 v2.0 기본 예제를 수정 없이 열어두었던 경우에만 새 기본 예제로 갱신합니다.
 // 직접 편집한 문서와 불러온 JSON은 보호합니다.
@@ -391,11 +397,19 @@ function cachedTextLines(n){
 }
 function nodeHeightFit(n,text=n.text){const lines=text===n.text?cachedTextLines(n):textLines(text,n.w-22,n.fs,n.highlighted?800:500);return Math.max(64,lines.length*(n.fs*1.33)+25);}
 // Keep the user's height independent of automatic text fitting.
-function rememberNodeHeight(n){if(n.baseH==null)n.baseH=n.h;}
-function syncNodeHeight(n){rememberNodeHeight(n);n.h=Math.max(n.baseH,Math.ceil(nodeHeightFit(n)));}
+function rememberNodeHeight(n){if(n.baseH==null)n.baseH=snapNodeSize(n.h,55);}
+function syncNodeHeight(n){rememberNodeHeight(n);n.h=Math.max(n.baseH,ceilNodeSize(nodeHeightFit(n)));}
 function setNodeFont(n,size){if(n.fs===size)return;rememberNodeHeight(n);n.fs=size;syncNodeHeight(n);}
-function setManualNodeHeight(n,height){n.baseH=height;syncNodeHeight(n);}
-function setNodeWidth(n,width){if(n.w===width)return;rememberNodeHeight(n);n.w=width;syncNodeHeight(n);}
+function setManualNodeHeight(n,height){n.baseH=snapNodeSize(height,55);syncNodeHeight(n);}
+function setNodeWidth(n,width){width=snapNodeSize(width,90);if(n.w===width)return;rememberNodeHeight(n);n.w=width;syncNodeHeight(n);}
+function normalizeNodeSizes(d){
+ for(const n of d.nodes){
+  n.w=snapNodeSize(n.w,90);
+  if(n.baseH==null)n.baseH=snapNodeSize(n.h,55);else n.baseH=snapNodeSize(n.baseH,55);
+  syncNodeHeight(n);
+ }
+ return d;
+}
 function renderBackground(){
  let s='<rect x="0" y="0" width="1320" height="1110" fill="#fff"/>';
  if(doc.showZones){
@@ -520,10 +534,26 @@ function setMode(m){finishEdit(true);mode=m;connectFrom=null;hint();renderOverla
 function clearSel(){selection={nodes:[],edge:null};}
 function selectNode(id,shift=false){if(shift){const arr=selection.nodes;selection.edge=null;selection.nodes=arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];}else{if(!selection.nodes.includes(id))selection.nodes=[id];selection.edge=null;}renderOverlay();renderInspector();hint();}
 function selectEdge(id){selection={nodes:[],edge:id};renderOverlay();renderInspector();hint();}
-function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:91,baseH:91,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edge:null};});setMode('select');openEditor(n.id,true);}
+function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:90,baseH:90,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edge:null};});setMode('select');openEditor(n.id,true);}
 function newEdge(a,b){mutate(()=>{const e={id:uid(),from:a,to:b,o1:{x:0,y:0},o2:{x:0,y:0},direction:'forward',dash:false,width:DEFAULT_EDGE_WIDTH};doc.edges.push(e);straight(e);selection={nodes:[],edge:e.id};});setMode('select');}
 function deleteSelection(){if(!selection.nodes.length&&!selection.edge)return;mutate(()=>{const rm=new Set(selection.nodes);doc.nodes=doc.nodes.filter(n=>!rm.has(n.id));doc.edges=doc.edges.filter(e=>!rm.has(e.from)&&!rm.has(e.to)&&e.id!==selection.edge);clearSel();});}
 function duplicateSelected(){if(!selection.nodes.length)return;mutate(()=>{const ids=new Map(),copies=[];for(const id of selection.nodes){const n=doc.nodes.find(t=>t.id===id);if(!n)continue;const c=clone(n);c.id=uid();c.x+=28;c.y+=28;ids.set(id,c.id);copies.push(c);}doc.nodes.push(...copies);const newLinks=doc.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({...clone(e),id:uid(),from:ids.get(e.from),to:ids.get(e.to)}));doc.edges.push(...newLinks);selection={nodes:copies.map(n=>n.id),edge:null};});}
+function syncInspectorDimensions(){
+ const nodes=doc.nodes.filter(n=>selection.nodes.includes(n.id));if(!nodes.length)return;
+ const single=nodes.length===1;
+ for(const [key,id] of [['w',single?'insWidth':'insBatchWidth'],['h',single?'insHeight':'insBatchHeight']]){
+  const field=$(id);if(field)field.value=nodes.every(n=>n[key]===nodes[0][key])?String(nodes[0][key]):'';
+ }
+}
+function fontStepper(nodes){
+ const common=nodes.every(n=>n.fs===nodes[0].fs),value=common?nodes[0].fs:'';
+ return `<div class="field">글자 크기<div class="font-stepper"><button type="button" data-ins-action="font-minus" aria-label="글자 크기 5 감소" ${nodes.every(n=>n.fs<=15)?'disabled':''}>−</button><input id="insFont" type="number" min="15" max="40" step="1" value="${value}" placeholder="혼합" aria-label="글자 크기 수치 입력"/><button type="button" data-ins-action="font-plus" aria-label="글자 크기 5 증가" ${nodes.every(n=>n.fs>=40)?'disabled':''}>+</button></div></div>`;
+}
+function syncFontStepper(nodes){
+ const field=$('insFont');if(field)field.value=nodes.every(n=>n.fs===nodes[0].fs)?String(nodes[0].fs):'';
+ const minus=$('inspector').querySelector('[data-ins-action="font-minus"]'),plus=$('inspector').querySelector('[data-ins-action="font-plus"]');
+ if(minus)minus.disabled=nodes.every(n=>n.fs<=15);if(plus)plus.disabled=nodes.every(n=>n.fs>=40);
+}
 function renderInspector(){
  const el=$('inspector');const active=selection.nodes.length>0||!!selection.edge;
  $('sidebar').classList.toggle('selection-active',active);
@@ -536,12 +566,12 @@ function renderInspector(){
  };
  if(selection.nodes.length===1){
   const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
-  html=`<h2>노드 설정</h2><div class="fieldrow"><label class="field">너비<input id="insWidth" type="number" min="90" max="900" step="5" value="${Math.round(n.w)}" /></label><label class="field">높이<input id="insHeight" type="number" min="55" max="900" step="5" value="${Math.round(n.h)}" /></label></div><label class="field">글자 크기<input id="insFontSlider" class="setting-slider" type="range" min="15" max="40" step="5" value="${snapNodeFont(n.fs)}" aria-label="글자 크기 슬라이더"/></label>${emphasizeButton([n])}`;
+  html=`<h2>노드 설정</h2><div class="fieldrow"><label class="field">너비<input id="insWidth" type="number" min="90" max="900" step="5" value="${Math.round(n.w)}" /></label><label class="field">높이<input id="insHeight" type="number" min="55" max="900" step="5" value="${Math.round(n.h)}" /></label></div>${fontStepper([n])}${emphasizeButton([n])}`;
  }else if(selection.nodes.length>1){
   const nodes=doc.nodes.filter(n=>selection.nodes.includes(n.id));
   const common=k=>nodes.every(n=>n[k]===nodes[0][k])?String(nodes[0][k]):'';
   const fld=(id,title,key,min,max)=>`<label class="field">${title}<input id="${id}" type="number" min="${min}" max="${max}" step="5" value="${common(key)}" placeholder="혼합" /></label>`;
-  html=`<h2>노드 설정</h2><div class="fieldrow">${fld('insBatchWidth','너비','w',90,900)}${fld('insBatchHeight','높이','h',55,900)}</div><label class="field">글자 크기<input id="insBatchFontSlider" class="setting-slider" type="range" min="15" max="40" step="5" value="${nodes.every(n=>n.fs===nodes[0].fs)?snapNodeFont(nodes[0].fs):20}" aria-label="여러 노드의 글자 크기 슬라이더"/></label>${emphasizeButton(nodes)}`;
+  html=`<h2>노드 설정</h2><div class="fieldrow">${fld('insBatchWidth','너비','w',90,900)}${fld('insBatchHeight','높이','h',55,900)}</div>${fontStepper(nodes)}${emphasizeButton(nodes)}`;
  }else if(selection.edge){
   const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
   html=`<h2>화살표 설정</h2><label class="field">화살표 굵기 <output id="insEdgeWidthValue" class="slider-value">${edgeWidth(e).toFixed(1)}</output><input id="insEdgeWidthSlider" class="setting-slider" type="range" min="1" max="5" step="0.2" value="${edgeWidth(e)}" aria-label="화살표 굵기 슬라이더"/></label><label class="field">화살표 모양<select id="insDir"><option value="forward" ${e.direction==='forward'?'selected':''}>→ 단방향</option><option value="both" ${e.direction==='both'?'selected':''}>↔ 양방향</option><option value="none" ${e.direction==='none'?'selected':''}>— 화살촉 없음</option></select></label><label class="checkbox"><input id="insDash" type="checkbox" ${e.dash?'checked':''}> 점선으로 표시</label><div class="actionrow"><button data-ins-action="straight">직선화</button><button data-ins-action="curve">곡선 자동</button><button data-ins-action="reverse">방향 반전</button></div>`;
@@ -662,14 +692,15 @@ svg.addEventListener('pointermove',e=>{
  if(drag.type==='resize'){
   const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
   for(const o of drag.sizes){const n=doc.nodes.find(t=>t.id===o.id);if(!n)continue;
-    const width=clamp(o.w+snapNodeDelta(dx),90,900),height=clamp(o.h+snapNodeDelta(dy),55,900);
+    const width=snapNodeSize(o.w+dx,90),height=snapNodeSize(o.h+dy,55);
     n.w=width;n.h=o.h;
     if(o.baseH==null)delete n.baseH;else n.baseH=o.baseH;
     if(height!==o.h)setManualNodeHeight(n,height);
     else if(width!==o.w)syncNodeHeight(n);
    }
- }
- if(drag.type==='control'){const ed=doc.edges.find(t=>t.id===drag.id),g=ed&&geom(ed);if(ed&&g){const anch=drag.h==='1'?g.p0:g.p3;ed['o'+drag.h]={x:Math.round(p.x-anch.x),y:Math.round(p.y-anch.y)};}}
+   syncInspectorDimensions();
+  }
+  if(drag.type==='control'){const ed=doc.edges.find(t=>t.id===drag.id),g=ed&&geom(ed);if(ed&&g){const anch=drag.h==='1'?g.p0:g.p3;ed['o'+drag.h]={x:Math.round(p.x-anch.x),y:Math.round(p.y-anch.y)};}}
  if(drag.type==='endpoint'){drag.preview=p;const edge=doc.edges.find(t=>t.id===drag.id);drag.hoverId=edge?(endpointTarget(p,edge,drag.h)?.id??null):null;}
  renderCanvas();
 });
@@ -756,7 +787,7 @@ $('fitBtn').onclick=fit;
 $('sidebarToggle').onclick=()=>{$('sidebar').classList.toggle('open');$('sidebarToggle').textContent=$('sidebar').classList.contains('open')?'✕ 닫기':'⚙ 설정';};
 $('saveBtn').onclick=()=>{finishEdit(true);download('PBT_curve_map.json',JSON.stringify(doc,null,2),'application/json;charset=utf-8');};
 $('openBtn').onclick=()=>{$('fileInput').value='';$('fileInput').click();};
-$('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=sanitizeImport(JSON.parse(await f.text()));mutate(()=>{doc=d;clearSel();});fit();}catch(err){alert('파일을 불러올 수 없습니다.\n'+err.message);}});
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=normalizeNodeSizes(sanitizeImport(JSON.parse(await f.text())));mutate(()=>{doc=d;clearSel();});fit();}catch(err){alert('파일을 불러올 수 없습니다.\n'+err.message);}});
 $('svgBtn').onclick=()=>download('PBT_curve_map.svg',svgExport(),'image/svg+xml;charset=utf-8');
 $('pngBtn').onclick=pngExport;
 $('newBtn').onclick=()=>{if(!confirm('현재 도식을 비우고 새 문서를 만들까요? 이전 상태는 실행 취소로 복구할 수 있습니다.'))return;mutate(()=>{doc=emptyDoc();clearSel();});fit();};
@@ -777,6 +808,7 @@ $('editText').addEventListener('keydown',e=>{
 let sliderBefore=null;
 // 키보드로 조절할 때는 스냅으로 인접 값을 선택할 수 없게 되는 문제를 방지합니다.
 $('inspector').addEventListener('keydown',event=>{
+ if(event.target.id==='insFont'&&event.key==='Enter'){event.preventDefault();event.target.blur();return;}
  if(event.target.matches('input.setting-slider') && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key))
   event.target.dataset.keyboardAdjusting='true';
 });
@@ -788,35 +820,31 @@ $('inspector').addEventListener('focusout',event=>{
 });
 $('inspector').addEventListener('input',event=>{
  const id=event.target.id;
- if(!['insFontSlider','insBatchFontSlider','insEdgeWidthSlider'].includes(id))return;
+ if(id!=='insEdgeWidthSlider')return;
  if(sliderBefore===null)sliderBefore=JSON.stringify(doc);
  const rawValue=Number(event.target.value);
- const value=id==='insEdgeWidthSlider'
-   ? (event.target.dataset.keyboardAdjusting==='true'?rawValue:snapSliderValue(rawValue,DEFAULT_EDGE_WIDTH,0.35))
-   : snapNodeFont(rawValue);
+ const value=event.target.dataset.keyboardAdjusting==='true'?rawValue:snapSliderValue(rawValue,DEFAULT_EDGE_WIDTH,0.35);
  if(value!==rawValue)event.target.value=String(value);
- if(id==='insFontSlider'){
-  const n=doc.nodes.find(t=>t.id===selection.nodes[0]);if(!n)return;
-  setNodeFont(n,value);
-  const height=$('insHeight');if(height)height.value=String(Math.round(n.h));
-  renderNodes();renderLinks();renderOverlay();
- }else if(id==='insBatchFontSlider'){
-  const selected=new Set(selection.nodes),size=value;
-  const nodes=doc.nodes.filter(n=>selected.has(n.id));
-  for(const n of nodes)setNodeFont(n,size);
-  const height=$('insBatchHeight');if(height)height.value=nodes.length&&nodes.every(n=>n.h===nodes[0].h)?String(nodes[0].h):'';
-  renderNodes();renderLinks();renderOverlay();
- }else{
-  const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
-  e.width=clamp(value,MIN_EDGE_WIDTH,MAX_EDGE_WIDTH);
-  const out=$('insEdgeWidthValue');if(out)out.textContent=e.width.toFixed(1);
-  renderLinks();renderOverlay();
- }
+ const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
+ e.width=clamp(value,MIN_EDGE_WIDTH,MAX_EDGE_WIDTH);
+ const out=$('insEdgeWidthValue');if(out)out.textContent=e.width.toFixed(1);
+ renderLinks();renderOverlay();
 });
 $('inspector').addEventListener('change',e=>{
- if(['insFontSlider','insBatchFontSlider','insEdgeWidthSlider'].includes(e.target.id)){
+ if(e.target.id==='insEdgeWidthSlider'){
   if(sliderBefore!==null){history(sliderBefore);sliderBefore=null;}
   render();return;
+ }
+ if(e.target.id==='insFont'){
+  const nodes=doc.nodes.filter(n=>selection.nodes.includes(n.id));
+  if(!nodes.length)return;
+  const raw=e.target.value.trim(),value=Number(raw);
+  if(raw!==''&&Number.isFinite(value)){
+   const before=JSON.stringify(doc);
+   for(const n of nodes)setNodeFont(n,clampNodeFont(value));
+   history(before);renderNodes();renderLinks();renderOverlay();syncInspectorDimensions();
+  }
+  syncFontStepper(nodes);return;
  }
  const n=selection.nodes.length===1?doc.nodes.find(t=>t.id===selection.nodes[0]):null;
  const ed=selection.edge?doc.edges.find(t=>t.id===selection.edge):null;
@@ -828,7 +856,7 @@ $('inspector').addEventListener('change',e=>{
   const value=Number(e.target.value);if(!Number.isFinite(value))return;
   const key=e.target.id==='insBatchWidth'?'w':'h';
    const min=key==='w'?90:55;
-   mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=Math.round(clamp(value,min,900));if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
+   mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=snapNodeSize(value,min);if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
  }
  if(ed&&['insDir','insDash'].includes(e.target.id))mutate(()=>{
   if(e.target.id==='insDir')ed.direction=e.target.value;
@@ -836,6 +864,10 @@ $('inspector').addEventListener('change',e=>{
  });
 });
 $('inspector').addEventListener('click',e=>{const btn=e.target.closest('[data-ins-action]');if(!btn)return;const action=btn.dataset.insAction;
+ if(action==='font-minus'||action==='font-plus'){
+  const delta=action==='font-minus'?-NODE_STEP:NODE_STEP;
+  mutate(()=>{for(const n of doc.nodes){if(selection.nodes.includes(n.id))setNodeFont(n,clampNodeFont(n.fs+delta));}});return;
+ }
  if(action==='highlight-black'||action==='highlight-red'){toggleSelectedHighlight(action==='highlight-black'?'black':'red');return;}
  if(action==='delete'){deleteSelection();return;}
  if(action==='duplicate'){duplicateSelected();return;}
@@ -875,6 +907,7 @@ try{
  // 사용자가 직접 수정한 문서는 자동으로 덮어쓰지 않습니다.
  if(saved&&(isUntouchedLegacySample(doc)||isUnedited17PtExample(doc)||isUneditedPreviousBuiltin(doc)||isUneditedPreviousV20Builtin(doc))){doc=addSample();persist();}
 }catch(err){doc=addSample();}
+normalizeNodeSizes(doc);
 render();requestAnimationFrame(fit);
 })();
 </script>
