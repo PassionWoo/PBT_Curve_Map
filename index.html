@@ -396,6 +396,7 @@ function renderBackground(){
     s+=`<rect x="${x}" y="${y}" width="${CW}" height="${RH}" fill="${bg}" stroke="#969696" stroke-width="1.1"/>`;
     s+=`<text x="${x+CW/2}" y="${y+RH-25}" fill="#a1a1a1" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29" font-weight="700">${esc(doc.zones[i]||'')}</text>`;
   }
+  s+=`<text x="${W/2}" y="${H+22}" fill="#888888" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" pointer-events="none">Adapted from Hofmann et al. (2021), <tspan font-style="italic">Learning Process-Based Therapy</tspan>, Figure 8.2 (The EEMM Grid).</text>`;
  }
  if(doc.showGrid)s+='<rect x="0" y="0" width="1320" height="1110" fill="url(#grid-pattern)" pointer-events="none"/>';
  s+='<rect class="paper-outline" x="0" y="0" width="1320" height="1110" fill="none" stroke="#a0a0a0" stroke-width="1.4" pointer-events="none"/>';
