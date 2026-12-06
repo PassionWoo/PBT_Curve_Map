@@ -433,7 +433,7 @@ function renderBackground(){
     s+=`<rect x="${x}" y="${y}" width="${CW}" height="${RH}" fill="${bg}" stroke="#969696" stroke-width="1.1"/>`;
     s+=`<text x="${x+CW/2}" y="${y+RH-25}" fill="#a1a1a1" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29" font-weight="700">${esc(doc.zones[i]||'')}</text>`;
   }
-  s+=`<text x="${W/2}" y="${H+27}" fill="#888888" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" textLength="${W*0.95}" lengthAdjust="spacingAndGlyphs" pointer-events="none">Adapted from Hofmann, Hayes &amp; Lorscheid (2021), <tspan font-style="italic">Learning Process-Based Therapy</tspan>, Figure 8.2 (The EEMM Grid).</text>`;
+  s+=`<text x="${W/2}" y="${H+42}" fill="#888888" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" textLength="${W*0.95}" lengthAdjust="spacingAndGlyphs" pointer-events="none">Adapted from Hofmann, Hayes &amp; Lorscheid (2021), <tspan font-style="italic">Learning Process-Based Therapy</tspan>, Figure 8.2 (The EEMM Grid).</text>`;
  }
  if(doc.showGrid)s+='<rect x="0" y="0" width="1320" height="1110" fill="url(#grid-pattern)" pointer-events="none"/>';
  s+='<rect class="paper-outline" x="0" y="0" width="1320" height="1110" fill="none" stroke="#a0a0a0" stroke-width="1.4" pointer-events="none"/>';
@@ -536,7 +536,7 @@ function mutate(fn){finishEdit(true);const before=JSON.stringify(doc);fn();histo
 function undo(){finishEdit(true);if(!undoStack.length)return;redoStack.push(JSON.stringify(doc));doc=JSON.parse(undoStack.pop());selection={nodes:[],edge:null};connectFrom=null;persist();render();}
 function redo(){finishEdit(true);if(!redoStack.length)return;undoStack.push(JSON.stringify(doc));doc=JSON.parse(redoStack.pop());selection={nodes:[],edge:null};connectFrom=null;persist();render();}
 function contentBounds(){
- let minX=0,minY=0,maxX=W,maxY=H;
+ let minX=0,minY=0,maxX=W,maxY=H+(doc.showZones?20:0);
  for(const n of doc.nodes){minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+n.w);maxY=Math.max(maxY,n.y+n.h);}
  for(const e of doc.edges){const g=geom(e);if(!g)continue;for(const p of [g.p0,g.p3,g.c1,g.c2]){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}}
  const pad=35;return{x:Math.floor(minX-pad),y:Math.floor(minY-pad),w:Math.ceil(maxX-minX+2*pad),h:Math.ceil(maxY-minY+2*pad)};
