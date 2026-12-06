@@ -74,7 +74,9 @@ button:disabled{cursor:not-allowed;opacity:.35}button.iconbtn{width:calc(34px * 
 #inspector .field input.setting-slider{appearance:auto;display:block;width:100%;height:24px;min-height:24px;padding:0;margin:10px 0 7px;border:0;background:transparent;accent-color:#333;cursor:pointer;touch-action:pan-y}
 #inspector .slider-value{float:right;color:#555;font-weight:700;font-size:calc(11px * var(--ui-scale));font-variant-numeric:tabular-nums}
 #inspector .field input[type=number]{font-variant-numeric:tabular-nums}
+#inspector .font-size-field{text-align:center}
 #inspector .font-stepper{display:flex;align-items:stretch;width:100%;margin-top:6px}
+#inspector .font-stepper #insFont{text-align:center;padding-left:0;padding-right:0}
 #inspector .font-stepper button{flex:0 0 25%;border-radius:5px 0 0 5px;font-size:calc(16px * var(--ui-scale));padding:8px 0}
 #inspector .font-stepper button:last-child{border-radius:0 5px 5px 0}
 #inspector .font-stepper input{flex:1;min-width:0;width:0;margin:0;border-radius:0;border-left:0;border-right:0;text-align:center;appearance:textfield;-moz-appearance:textfield}
@@ -547,7 +549,7 @@ function syncInspectorDimensions(){
 }
 function fontStepper(nodes){
  const common=nodes.every(n=>n.fs===nodes[0].fs),value=common?nodes[0].fs:'';
- return `<div class="field">글자 크기<div class="font-stepper"><button type="button" data-ins-action="font-minus" aria-label="글자 크기 5 감소" ${nodes.every(n=>n.fs<=15)?'disabled':''}>−</button><input id="insFont" type="number" min="15" max="40" step="1" value="${value}" placeholder="혼합" aria-label="글자 크기 수치 입력"/><button type="button" data-ins-action="font-plus" aria-label="글자 크기 5 증가" ${nodes.every(n=>n.fs>=40)?'disabled':''}>+</button></div></div>`;
+ return `<div class="field font-size-field">글자 크기<div class="font-stepper"><button type="button" data-ins-action="font-minus" aria-label="글자 크기 5 감소" ${nodes.every(n=>n.fs<=15)?'disabled':''}>−</button><input id="insFont" type="number" min="15" max="40" step="1" value="${value}" placeholder="혼합" aria-label="글자 크기 수치 입력"/><button type="button" data-ins-action="font-plus" aria-label="글자 크기 5 증가" ${nodes.every(n=>n.fs>=40)?'disabled':''}>+</button></div></div>`;
 }
 function syncFontStepper(nodes){
  const field=$('insFont');if(field)field.value=nodes.every(n=>n.fs===nodes[0].fs)?String(nodes[0].fs):'';
