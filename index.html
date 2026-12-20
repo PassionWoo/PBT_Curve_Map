@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<title>PBT Curve Map — 과정기반치료(PBT) 사례개념화 도구 (v2.0)</title>
+<title>PBT Curve Map 3.0 — 과정기반치료(PBT) 사례개념화 도구</title>
 <style>
 :root{--ui-scale:1.3;--sidebar-width:clamp(266px,calc(266px * var(--ui-scale)),480px);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#171717;background:#ececec;font-synthesis:none}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
@@ -140,20 +140,30 @@ hr{border:0;border-top:1px solid #e7e7e7;margin:16px 0}
 /* 모든 사용자에게 동일한 130% UI 가독성 설정 적용 */
 @media(max-width:920px){.side{width:min(90vw,var(--sidebar-width));max-width:90vw;flex-basis:auto}}
 @media(max-width:520px){.brand{font-size:calc(13px * var(--ui-scale))}}
+#patterns{position:fixed;z-index:5000;width:min(340px,94vw);max-height:76vh;overflow:auto;padding:12px;background:white;border:1px solid #ccc;border-radius:9px;box-shadow:0 6px 28px #0002}
+#patterns[hidden]{display:none}#patterns button{font-size:15px;padding:8px;min-height:34px}
+#patterns .wide{display:block;width:100%;margin:4px 0;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#patterns .current{background:#edf1f5;font-weight:bold;border-color:#929da9}
+#patterns .tools{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}#patterns small{display:block;line-height:1.5;margin:9px 2px;color:#60646a}
+#patName{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toolbar-main button svg.menuChevron,.toolbar-menu>summary svg.menuChevron{width:13px;height:13px;stroke-width:2;align-self:center}
+#patterns .tools{margin:7px 0}
+#patterns .tools button{flex:auto}
 </style>
 </head>
 <body>
 <div id="app">
 <header class="top">
  <div class="topline">
-  <div class="brand">PBT Curve Map <small>과정기반치료(PBT) 사례개념화 도구</small></div>
+  <div class="brand">PBT Curve Map 3.0 <small>과정기반치료(PBT) 사례개념화 도구</small></div>
   <div class="toolbar-main">
    <nav class="top-actions top-actions-right" aria-label="문서·편집·내보내기">
+    <button id="patBtn" aria-expanded="false" aria-controls="patterns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span id="patName">네트워크 관리</span><svg class="menuChevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5"/></svg></button>
     <button id="newBtn" title="새 문서"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7M9 15h6m-3-3v6"/></svg>새 문서</button>
     <button id="saveBtn" title="편집 가능한 JSON 파일 저장 (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v6h8"/></svg>저장</button>
     <button id="openBtn" title="JSON 파일 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h6l2 3h6a2 2 0 0 1 2 2v2"/><path d="M3 18l3-7h15l-3 9H5a2 2 0 0 1-2-2z"/></svg>불러오기</button>
     <details class="toolbar-menu" id="exportMenu">
-     <summary aria-label="이미지 내보내기 메뉴"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 16-5-5-9 10"/></svg>이미지 내보내기 <span aria-hidden="true">⌄</span></summary>
+     <summary aria-label="이미지 내보내기 메뉴"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 16-5-5-9 10"/></svg>이미지 내보내기 <svg class="menuChevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5"/></svg></summary>
      <div class="toolbar-menu-items">
       <button id="svgBtn" title="벡터 이미지 내보내기">SVG 저장</button>
       <button id="pngBtn" title="고해상도 이미지 내보내기">PNG 저장</button>
@@ -173,7 +183,7 @@ hr{border:0;border-top:1px solid #e7e7e7;margin:16px 0}
     <div class="howto-row" title="기존 노드를 두 번 클릭해서 글 수정"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3.5" y="5" width="21" height="20" rx="3"/><path d="M10 10v10m-3 0h6M8 10h4"/><path d="M18 20l5-5 2 2-5 5-3 1z" fill="#fff"/></svg></span><span class="howto-text"><b>내용 수정</b><small>노드 더블클릭</small></span></div>
     <div class="howto-row" title="같은 방향으로 다시 끌어 놓으면 연결 삭제"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="4" width="9" height="9" rx="1"/><rect x="19" y="17" width="9" height="9" rx="1"/><path d="M11 8q14-1 13 9m-3-3 3 3 3-3"/></svg></span><span class="howto-text"><b>연결·삭제</b><small>노드 끌어 놓기</small></span></div>
     <div class="howto-row" title="검은 점은 양 끝, 흰 점은 곡선 조절"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 23C7 2 22 28 27 5"/><circle cx="3" cy="23" r="2.4" fill="#222"/><circle cx="27" cy="5" r="2.4" fill="#222"/><circle cx="10" cy="9" r="2.5" fill="#fff"/><circle cx="21" cy="23" r="2.5" fill="#fff"/></svg></span><span class="howto-text"><b>화살표 수정</b><small>검은 점·흰 점 드래그</small></span></div>
-    <div class="howto-row" title="Shift 키를 누르고 여러 노드를 클릭"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="15" height="15" rx="2"/><rect x="12" y="13" width="15" height="14" rx="2" fill="#fafafa"/><path d="m16 20 3 3 5-6"/></svg></span><span class="howto-text"><b>다중 선택</b><small>Shift+클릭 / 영역 드래그</small></span></div>
+    <div class="howto-row" title="노드 또는 화살표를 Shift+클릭하세요. 빈 곳에서 화살표만 가로질러 드래그해도 됩니다."><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="15" height="15" rx="2"/><rect x="12" y="13" width="15" height="14" rx="2" fill="#fafafa"/><path d="m16 20 3 3 5-6"/></svg></span><span class="howto-text"><b>다중 선택</b><small>Shift+클릭 / 영역 드래그</small></span></div>
     <div class="howto-row" title="선택된 노드들의 크기, 너비, 글자 크기를 함께 변경"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="15" height="15" rx="1.5"/><path d="M11 9v6m-3-6h6"/><path d="M20 20l7 7m-7 3v-6h6"/></svg></span><span class="howto-text"><b>일괄 변경</b><small>선택 후 속성 조절</small></span></div>
     <div class="howto-row" title="마우스 휠 버튼 누른 채 화면 이동"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="9" y="3" width="12" height="24" rx="6"/><path d="M15 3v10M9 13h12"/><rect x="13" y="5" width="4" height="6" rx="1" fill="#222"/><path d="M6 18H2m2-2-2 2 2 2M24 18h4m-2-2 2 2-2 2"/></svg></span><span class="howto-text"><b>화면 이동</b><small>휠클릭+드래그</small></span></div>
     <div class="howto-row" title="휠을 위아래로 굴려 확대·축소"><span class="howto-icon"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="9" y="3" width="12" height="24" rx="6"/><path d="M15 3v11M9 14h12"/><rect x="13.5" y="6" width="3" height="6" rx="1.5" fill="#222"/><path d="m5 9-2-2-2 2m2-2v7m22 1 2 2 2-2m-2 2v-7"/></svg></span><span class="howto-text"><b>확대·축소</b><small>마우스 휠</small></span></div>
@@ -204,7 +214,7 @@ hr{border:0;border-top:1px solid #e7e7e7;margin:16px 0}
 </div>
 
 </div>
-<input class="fileinput" type="file" id="fileInput" accept=".json,application/json" />
+<div id="patterns" hidden></div><input class="fileinput" type="file" id="fileInput" accept=".json,application/json" />
 <div class="dialogBackdrop" id="zoneDialog" role="dialog" aria-modal="true" aria-label="PBT 영역 이름 편집"><div class="dialog"><h2>9개 영역 이름 수정</h2><p>행별 왼쪽에서 오른쪽 순서입니다. 배경 영역 이름만 변경합니다.</p><div class="zoneFields" id="zoneFields"></div><div class="dialogBtns"><button id="zoneCancel">취소</button><button class="primary" id="zoneApply">적용</button></div></div></div>
 <script>
 (() => {
@@ -229,7 +239,7 @@ const uid=()=>('id'+Date.now().toString(36)+Math.random().toString(36).slice(2,9
 const center=n=>({x:n.x+n.w/2,y:n.y+n.h/2});
 const emptyDoc=()=>({version:1,nodes:[],edges:[],zones:INITIAL_ZONES.slice(),showZones:true,showGrid:false});
 let doc=emptyDoc();
-let camera={x:-40,y:-40,z:1},mode='select',selection={nodes:[],edge:null},connectFrom=null;
+let camera={x:-40,y:-40,z:1},mode='select',selection={nodes:[],edges:[]},connectFrom=null;
 let undoStack=[],redoStack=[],drag=null,spaceHeld=false,pointers=new Map(),pinch=null,editId=null,editOriginal='',lastTap=null;
 const measureCtx=document.createElement('canvas').getContext('2d');
 
@@ -360,6 +370,37 @@ function nearestAnchor(n,p){
  candidates.sort((a,b)=>a.dist-b.dist);
  return {x:Math.round(candidates[0].x*1000)/1000,y:Math.round(candidates[0].y*1000)/1000,distance:candidates[0].dist};
 }
+// Display-only endpoint geometry: keep the original control points and anchors editable.
+function visibleEnd(n,p,c,other,next,width,arrow){
+ const normals=[[p.x-n.x,-1,0],[n.x+n.w-p.x,1,0],[p.y-n.y,0,-1],[n.y+n.h-p.y,0,1]];
+ const dot=(a,b)=>a.x*b.x+a.y*b.y;
+ const diff=(a,b)=>({x:a.x-b.x,y:a.y-b.y});
+ const len=a=>Math.hypot(a.x,a.y);
+ const offset=(a,b,k)=>({x:a.x+k*b.x,y:a.y+k*b.y});
+ const chord=diff(other,p),distance=len(chord);
+ let arm=diff(c,p);
+ const original=len(arm);
+ if(original<.001)arm=diff(next,p);
+ if(len(arm)<.001)arm=chord;
+ normals.sort((a,b)=>a[0]-b[0]||(b[1]-a[1])*arm.x+(b[2]-a[2])*arm.y);
+ const [depth,x,y]=normals[0],normal={x,y},side={x:-y,y:x};
+ // The 9 by 9 marker has a half-width/length ratio of 1/2.
+ // Keep the whole base on the outside of the node's painted border.
+ const margin=arrow?(n.highlighted?1.75:1)+.35:0;
+ const tip=offset(p,normal,depth+margin);
+ if(!arrow)return [p,c];
+ const outward=dot(arm,normal),minSlope=.56;
+ let length=original;
+ if(outward<=0){
+   // After crossing the other node an old handle can point into the box.
+   arm=dot(chord,normal)>0?chord:normal;
+   length=Math.min(original,distance/3);
+ }
+ const lateral=dot(arm,side),rise=Math.max(dot(arm,normal),Math.abs(lateral)*minSlope,.001);
+ const dir=offset({x:normal.x*rise,y:normal.y*rise},side,lateral);
+ const size=Math.max(length,Math.min(distance*.28,9*width));
+ return [tip,offset(tip,dir,size/len(dir))];
+}
 function geom(e){
  const a=doc.nodes.find(n=>n.id===e.from),b=doc.nodes.find(n=>n.id===e.to);
  if(!a||!b)return null;
@@ -369,7 +410,11 @@ function geom(e){
  if(e.fromAnchor)p0=anchorPoint(a,e.fromAnchor);
  if(e.toAnchor)p3=anchorPoint(b,e.toAnchor);
  const c1={x:p0.x+e.o1.x,y:p0.y+e.o1.y},c2={x:p3.x+e.o2.x,y:p3.y+e.o2.y};
- return {p0,p3,c1,c2,d:`M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} C ${c1.x.toFixed(2)} ${c1.y.toFixed(2)}, ${c2.x.toFixed(2)} ${c2.y.toFixed(2)}, ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`};
+ const width=edgeWidth(e);
+ const [start,h1]=visibleEnd(a,p0,c1,p3,c2,width,e.direction==='both');
+ const [end,h2]=visibleEnd(b,p3,c2,p0,c1,width,e.direction!=='none');
+ const xy=q=>q.x.toFixed(3)+' '+q.y.toFixed(3);
+ return {p0,p3,c1,c2,curve:[start,h1,h2,end],d:`M ${xy(start)} C ${xy(h1)}, ${xy(h2)}, ${xy(end)}`};
 }
 function autoCurve(e,bend=28){
  const a=doc.nodes.find(n=>n.id===e.from),b=doc.nodes.find(n=>n.id===e.to);
@@ -482,6 +527,31 @@ function dropTarget(moving,p){
  }
  return candidate;
 }
+// A selection annotation only. Follow the rendered curve and keep its arrowheads clear.
+function edgeSelectionMark(g,e){
+ const [a,b,c,d]=g.curve,pts=[];
+ let len=0;
+ for(let i=0;i<=48;i++){
+  const t=i/48,u=1-t;
+  const coord=k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k];
+  const x=coord('x'),y=coord('y');
+  if(i)len+=Math.hypot(x-pts[i-1].x,y-pts[i-1].y);
+  pts.push({x,y,len});
+ }
+ const w=edgeWidth(e),start=e.direction==='both'?9*w+3:5,end=len-(e.direction==='none'?5:9*w+3);
+ if(len<1)return '';
+ const mid=pts.reduce((a,b)=>Math.abs(a.len-len/2)<Math.abs(b.len-len/2)?a:b);
+ let left='',right='';
+ for(let i=1;i<48;i++){
+  const p=pts[i];if(p.len<start||p.len>end)continue;
+  const dx=pts[i+1].x-pts[i-1].x,dy=pts[i+1].y-pts[i-1].y;
+  const scale=(4+w/2)/Math.max(.001,Math.hypot(dx,dy));
+  const at=k=>(p.x-k*dy*scale).toFixed(2)+' '+(p.y+k*dx*scale).toFixed(2)+' ';
+  left+=at(1);right+=at(-1);
+ }
+ const lines=left?'<path class="selection" d="M'+left+' M'+right+'"/>':'';
+ return '<g pointer-events="none">'+lines+'<rect x="'+(mid.x-7)+'" y="'+(mid.y-7)+'" width="14" height="14" fill="#fff" stroke="#111" stroke-width="2"/></g>';
+}
 function renderOverlay(){
  let s='';
  for(const id of selection.nodes){
@@ -489,7 +559,12 @@ function renderOverlay(){
   s+=`<rect class="selection" x="${n.x-5}" y="${n.y-5}" width="${n.w+10}" height="${n.h+10}"/>`;
   s+=`<rect data-kind="resize" data-id="${esc(n.id)}" x="${n.x+n.w-6}" y="${n.y+n.h-6}" width="14" height="14" fill="#fff" stroke="#111" stroke-width="2"/>`;
  }
- if(selection.edge){const e=doc.edges.find(t=>t.id===selection.edge),g=e&&geom(e);
+ if(selection.edges.length>1){
+  for(const e of selectedEdges()){
+   const g=geom(e);if(!g)continue;
+   s+=edgeSelectionMark(g,e);
+  }
+ }else if(selection.edges.length===1){const e=selectedEdges()[0],g=e&&geom(e);
  if(g){
   s+=`<path d="${g.d}" fill="none" stroke="#777" stroke-width="1.1" stroke-dasharray="5 5" pointer-events="none"/>`;
   s+=`<path class="ctrl-line" d="M${g.p0.x} ${g.p0.y} L${g.c1.x} ${g.c1.y} M${g.p3.x} ${g.p3.y} L${g.c2.x} ${g.c2.y}"/>`;
@@ -534,11 +609,68 @@ function hint(){
 }
 function render(){renderBackground();renderLinks();renderNodes();renderOverlay();updateView();hint();renderInspector();}
 function renderCanvas(){renderLinks();renderNodes();renderOverlay();hint();}
-function persist(){try{localStorage.setItem('pbt-curve-map-v1',JSON.stringify(doc));}catch(err){console.warn('자동 저장 실패',err);}}
-function history(before){const now=JSON.stringify(doc);if(before===now)return false;undoStack.push(before);if(undoStack.length>80)undoStack.shift();redoStack.length=0;persist();return true;}
+let bundle;
+const key3='pbt-curve-map-3-preview-01',menu=$('patterns'),trigger=$('patBtn');
+function single(map){return {format:'pbt-curve-map-project',version:1,defaultView:'overall',views:[{id:'overall',title:'기본 네트워크',map}]}}
+function subset(m,ids){const r=clone(m);r.nodes=r.nodes.filter(n=>ids.includes(n.id));r.edges=r.edges.filter(e=>ids.includes(e.from)&&ids.includes(e.to));return r}
+function sampleProject(){const m=addSample(),p=single(m);
+for(const [title,...nums] of [['높은 기대와 회피',0,1,2],['마감 압박과 신체 반응',2,3,8,9],['평가와 자기초점',9,10,11,4],['자책과 자기개념',4,5,6],['동기 저하와 미루기',6,7,2]]){
+p.views.push({id:uid(),title,map:subset(m,nums.map(i=>m.nodes[i].id))})}return p}
+function decode(o){
+if(!o.views)return single(normalizeNodeSizes(sanitizeImport(o)));
+if(!Array.isArray(o.views)||!o.views.length)throw Error('지도 목록을 확인하세요.');
+const ids=new Set(),views=o.views.map(x=>{if(!x.id||ids.has(x.id))throw Error('하위 네트워크 ID 오류');ids.add(x.id);return {id:x.id,title:String(x.title||'하위 네트워크'),map:normalizeNodeSizes(sanitizeImport(x.map))}});
+const idx=views.findIndex(x=>x.id==='overall');if(idx>0)views.unshift(...views.splice(idx,1));
+views[0].title='기본 네트워크';
+for(const x of views.slice(1))mergeInto(views[0].map,x.map);
+return {format:'pbt-curve-map-project',version:1,views,defaultView:ids.has(o.defaultView)?o.defaultView:views[0].id}}
+function mergeInto(m,part){for(const k of ['nodes','edges']){const ids=new Set(m[k].map(n=>n.id));for(const item of part[k])if(!ids.has(item.id))m[k].push(clone(item))}}
+function active(){return bundle.views.find(x=>x.id===bundle.defaultView)}
+function project(){active().map=doc;return bundle}
+function closeMenu(){menu.hidden=true;trigger.setAttribute('aria-expanded','false')}
+function caption(){trigger.title='네트워크 관리 · '+active().title}
+function activate(){doc=active().map;clearSel();connectFrom=null;drag=null;lastTap=null;mode='select';closeMenu();caption()}
+function persist(){try{localStorage.setItem(key3,JSON.stringify(project()))}catch(err){console.warn(err)}}
+function stash(s){undoStack.push(s);if(undoStack.length>80)undoStack.shift();redoStack.length=0}
+function change(fn){finishEdit(true);let old=JSON.stringify(project());fn();stash(old);activate();persist();render();fit()}
+function rewind(src,dst){finishEdit(true);if(!src.length)return;dst.push(JSON.stringify(project()));bundle=JSON.parse(src.pop());activate();persist();render()}
+function history(before){
+ if(before===JSON.stringify(doc))return false;
+ const old=JSON.parse(before),view=active();view.map=old;stash(JSON.stringify(bundle));view.map=doc;
+ const root=bundle.views[0],changed=new Map(doc.nodes.map(n=>[n.id,n])),existing=new Map(old.nodes.map(n=>[n.id,n]));
+ if(view!==root)mergeInto(root.map,doc);
+ const rootIds=new Set(root.map.nodes.map(n=>n.id));
+ for(const other of bundle.views){if(other===view)continue;
+ let m=other.map;
+ if(view===root){m.nodes=m.nodes.filter(n=>rootIds.has(n.id));const keep=new Set(doc.edges.map(e=>e.id));m.edges=m.edges.filter(e=>keep.has(e.id)&&rootIds.has(e.from)&&rootIds.has(e.to))}
+ for(const n of m.nodes){const x=changed.get(n.id);if(x&&existing.has(n.id)&&x.text!==existing.get(n.id).text){n.text=x.text;syncNodeHeight(n)}}
+ const links=new Map(doc.edges.map(e=>[e.id,e])),local=new Set(m.nodes.map(n=>n.id));
+ m.edges=m.edges.filter(e=>{const x=links.get(e.id);if(!x)return true;if(!local.has(x.from)||!local.has(x.to))return false;e.from=x.from;e.to=x.to;e.direction=x.direction;return true})
+ }persist();return true}
+function showMenu(){
+ finishEdit(true);const index=bundle.views.indexOf(active()),rect=trigger.getBoundingClientRect();
+ menu.hidden=false;trigger.setAttribute('aria-expanded','true');menu.style.top=rect.bottom+5+'px';menu.style.left=Math.max(6,Math.min(rect.left,innerWidth-menu.offsetWidth-6))+'px';menu.innerHTML='';
+ function btn(t,fn,disabled=false,box=menu){let el=document.createElement('button');el.textContent=t;el.onclick=fn;el.disabled=disabled;el.className=box===menu?'wide':'';box.append(el);return el}
+ bundle.views.forEach((x,i)=>{const el=btn((i?String(i).padStart(2,'0')+'   ':'')+x.title,()=>{project();bundle.defaultView=x.id;activate();persist();render();fit()});if(i===index)el.classList.add('current')});
+ const tools=document.createElement('div');tools.className='tools';
+ function create(kind){const title=prompt('하위 네트워크 이름',kind==='copy'?active().title+' 복제':'새 하위 네트워크 '+bundle.views.length)?.trim();if(!title)return;const map=kind==='copy'?clone(doc):kind==='selection'?subset(doc,selection.nodes):emptyDoc();change(()=>{const id=uid();bundle.views.push({id,title,map});bundle.defaultView=id})}
+ btn('＋ 하위 네트워크 추가하기',()=>create('blank'));menu.append(tools);
+ const tool=(t,fn,off)=>btn(t,fn,off,tools);
+ tool('이름',()=>{const t=prompt('하위 네트워크 이름',active().title)?.trim();if(t)change(()=>active().title=t)},!index);
+ tool('복제',()=>create('copy'));
+ for(const k of [-1,1]){const arrow=tool(k<0?'↑':'↓',()=>{change(()=>bundle.views.splice(index+k,0,...bundle.views.splice(index,1)));showMenu()},!index||index+k<1||index+k>=bundle.views.length);
+ const label=k<0?'위로 이동':'아래로 이동';arrow.title=label;arrow.setAttribute('aria-label',label);
+ arrow.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="display:block;margin:auto;transform:rotate('+(k<0?0:180)+'deg)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V2M3 7l5-5 5 5"/></svg>';}
+ tool('삭제',()=>{if(confirm('이 하위 네트워크만 삭제할까요? 기본 네트워크는 유지됩니다.'))change(()=>{bundle.views.splice(index,1);bundle.defaultView=bundle.views[0].id})},!index);
+ btn('선택 항목으로 하위 네트워크 만들기',()=>create('selection'),!selection.nodes.length);
+ const info=document.createElement('small');info.textContent='노드 이름은 공유되며 위치는 네트워크별로 저장됩니다. 기본 네트워크에서 노드를 삭제하면 하위 네트워크에서도 삭제됩니다.';menu.append(info)}
+trigger.onclick=()=>menu.hidden?showMenu():closeMenu();
+document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function mutate(fn){finishEdit(true);const before=JSON.stringify(doc);fn();history(before);render();}
-function undo(){finishEdit(true);if(!undoStack.length)return;redoStack.push(JSON.stringify(doc));doc=JSON.parse(undoStack.pop());selection={nodes:[],edge:null};connectFrom=null;persist();render();}
-function redo(){finishEdit(true);if(!redoStack.length)return;undoStack.push(JSON.stringify(doc));doc=JSON.parse(redoStack.pop());selection={nodes:[],edge:null};connectFrom=null;persist();render();}
+function undo(){rewind(undoStack,redoStack)}
+function redo(){rewind(redoStack,undoStack)}
+
 function contentBounds(){
  let minX=0,minY=0,maxX=W,maxY=H+(doc.showZones?20:0);
  for(const n of doc.nodes){minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+n.w);maxY=Math.max(maxY,n.y+n.h);}
@@ -549,13 +681,18 @@ function fit(){const r=stage.getBoundingClientRect();if(!r.width||!r.height)retu
 function worldAt(clientX,clientY){const r=svg.getBoundingClientRect();return{x:camera.x+(clientX-r.left)/camera.z,y:camera.y+(clientY-r.top)/camera.z};}
 function zoomAt(clientX,clientY,nextZ){const p=worldAt(clientX,clientY),r=svg.getBoundingClientRect();camera.z=clamp(nextZ,.18,3.6);camera.x=p.x-(clientX-r.left)/camera.z;camera.y=p.y-(clientY-r.top)/camera.z;updateView();}
 function setMode(m){finishEdit(true);mode=m;connectFrom=null;hint();renderOverlay();}
-function clearSel(){selection={nodes:[],edge:null};}
-function selectNode(id,shift=false){if(shift){const arr=selection.nodes;selection.edge=null;selection.nodes=arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];}else{if(!selection.nodes.includes(id))selection.nodes=[id];selection.edge=null;}renderOverlay();renderInspector();hint();}
-function selectEdge(id){selection={nodes:[],edge:id};renderOverlay();renderInspector();hint();}
-function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:90,baseH:90,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edge:null};});setMode('select');openEditor(n.id,true);}
-function newEdge(a,b){mutate(()=>{const e={id:uid(),from:a,to:b,o1:{x:0,y:0},o2:{x:0,y:0},direction:'forward',dash:false,width:DEFAULT_EDGE_WIDTH};doc.edges.push(e);straight(e);selection={nodes:[],edge:e.id};});setMode('select');}
-function deleteSelection(){if(!selection.nodes.length&&!selection.edge)return;mutate(()=>{const rm=new Set(selection.nodes);doc.nodes=doc.nodes.filter(n=>!rm.has(n.id));doc.edges=doc.edges.filter(e=>!rm.has(e.from)&&!rm.has(e.to)&&e.id!==selection.edge);clearSel();});}
-function duplicateSelected(){if(!selection.nodes.length)return;mutate(()=>{const ids=new Map(),copies=[];for(const id of selection.nodes){const n=doc.nodes.find(t=>t.id===id);if(!n)continue;const c=clone(n);c.id=uid();c.x+=28;c.y+=28;ids.set(id,c.id);copies.push(c);}doc.nodes.push(...copies);const newLinks=doc.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({...clone(e),id:uid(),from:ids.get(e.from),to:ids.get(e.to)}));doc.edges.push(...newLinks);selection={nodes:copies.map(n=>n.id),edge:null};});}
+function clearSel(){selection={nodes:[],edges:[]};}
+function selectNode(id,shift=false){if(shift){const arr=selection.nodes;selection.edges=[];selection.nodes=arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];}else{if(!selection.nodes.includes(id))selection.nodes=[id];selection.edges=[];}renderOverlay();renderInspector();hint();}
+function selectedEdges(){
+ const ids=new Set(selection.edges);return doc.edges.filter(e=>ids.has(e.id));
+}
+function selectEdge(id,shift=false){
+ const ids=selection.edges;
+ selection={nodes:[],edges:shift?(ids.includes(id)?ids.filter(k=>k!==id):[...ids,id]):[id]};renderOverlay();renderInspector();hint();}
+function newNode(p){const n={id:uid(),x:Math.round(p.x-100),y:Math.round(p.y-45),w:200,h:90,baseH:90,text:'새 메모',fs:DEFAULT_NODE_FONT};mutate(()=>{doc.nodes.push(n);selection={nodes:[n.id],edges:[]};});setMode('select');openEditor(n.id,true);}
+function newEdge(a,b){mutate(()=>{const e={id:uid(),from:a,to:b,o1:{x:0,y:0},o2:{x:0,y:0},direction:'forward',dash:false,width:DEFAULT_EDGE_WIDTH};doc.edges.push(e);straight(e);selection={nodes:[],edges:[e.id]};});setMode('select');}
+function deleteSelection(){if(!selection.nodes.length&&!selection.edges.length)return;mutate(()=>{const rm=new Set(selection.nodes);doc.nodes=doc.nodes.filter(n=>!rm.has(n.id));doc.edges=doc.edges.filter(e=>!rm.has(e.from)&&!rm.has(e.to)&&!selection.edges.includes(e.id));clearSel();});}
+function duplicateSelected(){if(!selection.nodes.length)return;mutate(()=>{const ids=new Map(),copies=[];for(const id of selection.nodes){const n=doc.nodes.find(t=>t.id===id);if(!n)continue;const c=clone(n);c.id=uid();c.x+=28;c.y+=28;ids.set(id,c.id);copies.push(c);}doc.nodes.push(...copies);const newLinks=doc.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({...clone(e),id:uid(),from:ids.get(e.from),to:ids.get(e.to)}));doc.edges.push(...newLinks);selection={nodes:copies.map(n=>n.id),edges:[]};});}
 function syncInspectorDimensions(){
  const nodes=doc.nodes.filter(n=>selection.nodes.includes(n.id));if(!nodes.length)return;
  const single=nodes.length===1;
@@ -573,7 +710,7 @@ function syncFontStepper(nodes){
  if(minus)minus.disabled=nodes.every(n=>n.fs<=15);if(plus)plus.disabled=nodes.every(n=>n.fs>=40);
 }
 function renderInspector(){
- const el=$('inspector');const active=selection.nodes.length>0||!!selection.edge;
+ const el=$('inspector');const active=selection.nodes.length>0||selection.edges.length>0;
  $('sidebar').classList.toggle('selection-active',active);
  if(!active){el.innerHTML='';return;}
  let html='';
@@ -589,11 +726,20 @@ function renderInspector(){
   const common=k=>nodes.every(n=>n[k]===nodes[0][k])?String(nodes[0][k]):'';
   const fld=(id,title,key,min,max)=>`<label class="field">${title}<input id="${id}" type="number" min="${min}" max="${max}" step="5" value="${common(key)}" placeholder="혼합" /></label>`;
   html=`<h2>노드 설정</h2><div class="fieldrow">${fld('insBatchWidth','너비','w',90,900)}${fld('insBatchHeight','높이','h',55,900)}</div>${fontStepper(nodes)}${emphasizeButton(nodes)}`;
- }else if(selection.edge){
-  const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
-  html=`<h2>화살표 설정</h2><label class="field">화살표 굵기 <output id="insEdgeWidthValue" class="slider-value">${edgeWidth(e).toFixed(1)}</output><input id="insEdgeWidthSlider" class="setting-slider" type="range" min="1" max="5" step="0.2" value="${edgeWidth(e)}" aria-label="화살표 굵기 슬라이더"/></label><label class="field">화살표 모양<select id="insDir"><option value="forward" ${e.direction==='forward'?'selected':''}>→ 단방향</option><option value="both" ${e.direction==='both'?'selected':''}>↔ 양방향</option><option value="none" ${e.direction==='none'?'selected':''}>— 화살촉 없음</option></select></label><label class="checkbox"><input id="insDash" type="checkbox" ${e.dash?'checked':''}> 점선으로 표시</label><div class="actionrow"><button data-ins-action="straight">직선화</button><button data-ins-action="curve">곡선 자동</button><button data-ins-action="reverse">방향 반전</button></div>`;
+ }else if(selection.edges.length){
+  const group=selectedEdges(),e=group[0];if(!e)return;
+  const mixedWidth=group.some(t=>edgeWidth(t)!==edgeWidth(e));
+  const mixedDirection=group.some(t=>t.direction!==e.direction);
+  html=`<h2>화살표 설정${group.length>1?" · "+group.length+"개":""}</h2><label class="field">화살표 굵기 <output id="insEdgeWidthValue" class="slider-value">${mixedWidth?"혼합":edgeWidth(e).toFixed(1)}</output><input id="insEdgeWidthSlider" class="setting-slider" type="range" min="1" max="5" step="0.2" value="${edgeWidth(e)}" aria-label="화살표 굵기 슬라이더"/></label><label class="field">화살표 모양<select id="insDir">${mixedDirection?'<option value="" disabled>혼합</option>':''}<option value="forward" ${e.direction==='forward'?'selected':''}>→ 단방향</option><option value="both" ${e.direction==='both'?'selected':''}>↔ 양방향</option><option value="none" ${e.direction==='none'?'selected':''}>— 화살촉 없음</option></select></label><label class="checkbox"><input id="insDash" type="checkbox" ${e.dash?'checked':''}> 점선으로 표시</label><div class="actionrow"><button data-ins-action="straight">직선화</button><button data-ins-action="curve">곡선 자동</button><button data-ins-action="reverse">방향 반전</button></div>`;
  }
  el.innerHTML=html;
+ if(selection.edges.length>1){
+  const group=selectedEdges();
+  if(group.some(t=>t.direction!==group[0].direction))$('insDir').value='';
+  if(group.some(t=>t.dash!==group[0].dash)){
+   $('insDash').checked=false;$('insDash').indeterminate=true;
+  }
+ }
 }
 function positionEditor(){
  if(!editId)return;
@@ -639,7 +785,7 @@ async function pngExport(){const source=svgExport(),blob=new Blob([source],{type
 function sanitizeImport(o){if(!o||!Array.isArray(o.nodes)||!Array.isArray(o.edges))throw Error('PBT 도식 JSON 파일이 아닙니다.');if(o.nodes.length>1500||o.edges.length>5000)throw Error('너무 큰 파일입니다.');const used=new Set(),nodes=o.nodes.map(n=>{
  if(!n||typeof n.id!=='string')throw Error('메모 형식이 잘못되었습니다.');let id=n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);if(!id||used.has(id))throw Error('메모 ID가 잘못되었습니다.');used.add(id);return{id,x:clamp(Number(n.x)||0,-20000,20000),y:clamp(Number(n.y)||0,-20000,20000),w:clamp(Number(n.w)||180,90,900),h:clamp(Number(n.h)||90,55,900),...(typeof n.baseH==='number'&&Number.isFinite(n.baseH)&&n.baseH>=55?{baseH:n.baseH}:{}),text:String(n.text??'').slice(0,3000),fs:clamp(Number(n.fs)||17,10,40),highlighted:n.highlighted===true,...(n.highlighted===true&&['black','blue'].includes(n.highlightColor)?{highlightColor:n.highlightColor}:{})};
  });const existing=new Set(nodes.map(n=>n.id));const anchor=a=>a&&Number.isFinite(Number(a.x))&&Number.isFinite(Number(a.y))?{x:clamp(Number(a.x),0,1),y:clamp(Number(a.y),0,1)}:undefined;
- const edges=o.edges.filter(e=>e&&existing.has(e.from)&&existing.has(e.to)).map(e=>({id:uid(),from:e.from,to:e.to,o1:{x:clamp(Number(e.o1?.x)||0,-10000,10000),y:clamp(Number(e.o1?.y)||0,-10000,10000)},o2:{x:clamp(Number(e.o2?.x)||0,-10000,10000),y:clamp(Number(e.o2?.y)||0,-10000,10000)},direction:['forward','both','none'].includes(e.direction)?e.direction:'forward',dash:!!e.dash,...(e.width!=null&&Number.isFinite(Number(e.width))?{width:clamp(Number(e.width),MIN_EDGE_WIDTH,MAX_EDGE_WIDTH)}:{}),...(anchor(e.fromAnchor)?{fromAnchor:anchor(e.fromAnchor)}:{}),...(anchor(e.toAnchor)?{toAnchor:anchor(e.toAnchor)}:{})}));return{version:1,nodes,edges,zones:Array.from({length:9},(_,i)=>String(o.zones?.[i]??INITIAL_ZONES[i]).slice(0,60)),showZones:o.showZones!==false,showGrid:!!o.showGrid};}
+ const edgeIds=new Set(),edgeId=e=>{const id=/^[a-zA-Z0-9_-]{1,80}$/.test(e.id||"")&&!edgeIds.has(e.id)?e.id:uid();edgeIds.add(id);return id},edges=o.edges.filter(e=>e&&existing.has(e.from)&&existing.has(e.to)).map(e=>({id:edgeId(e),from:e.from,to:e.to,o1:{x:clamp(Number(e.o1?.x)||0,-10000,10000),y:clamp(Number(e.o1?.y)||0,-10000,10000)},o2:{x:clamp(Number(e.o2?.x)||0,-10000,10000),y:clamp(Number(e.o2?.y)||0,-10000,10000)},direction:['forward','both','none'].includes(e.direction)?e.direction:'forward',dash:!!e.dash,...(e.width!=null&&Number.isFinite(Number(e.width))?{width:clamp(Number(e.width),MIN_EDGE_WIDTH,MAX_EDGE_WIDTH)}:{}),...(anchor(e.fromAnchor)?{fromAnchor:anchor(e.fromAnchor)}:{}),...(anchor(e.toAnchor)?{toAnchor:anchor(e.toAnchor)}:{})}));return{version:1,nodes,edges,zones:Array.from({length:9},(_,i)=>String(o.zones?.[i]??INITIAL_ZONES[i]).slice(0,60)),showZones:o.showZones!==false,showGrid:!!o.showGrid};}
 
 // Mouse, pen and touch interactions. Control points are attached to the endpoints,
 // so a curve remains attached when its memo is moved or resized.
@@ -659,7 +805,7 @@ svg.addEventListener('pointerdown',e=>{
  }
  if(mode==='connect'){
   if(kind==='node'){
-   if(!connectFrom){connectFrom=id;selection={nodes:[id],edge:null};renderOverlay();renderInspector();hint();}
+   if(!connectFrom){connectFrom=id;selection={nodes:[id],edges:[]};renderOverlay();renderInspector();hint();}
    else newEdge(connectFrom,id);
   }
   return;
@@ -668,18 +814,18 @@ svg.addEventListener('pointerdown',e=>{
   if(!selection.nodes.includes(id))selectNode(id);
   drag={type:'resize',id,start:p,sizes:selection.nodes.map(v=>{const n=doc.nodes.find(t=>t.id===v);return{id:v,w:n.w,h:n.h,baseH:n.baseH};}),before:JSON.stringify(doc)};
  }else if(kind==='control'){
-  if(selection.edge!==id)selectEdge(id);drag={type:'control',id,h:target.dataset.handle,before:JSON.stringify(doc)};
+  if(e.shiftKey){selectEdge(id,true);return}if(selection.edges[0]!==id)selectEdge(id);drag={type:'control',id,h:target.dataset.handle,before:JSON.stringify(doc)};
  }else if(kind==='endpoint'){
-  if(selection.edge!==id)selectEdge(id);
+  if(e.shiftKey){selectEdge(id,true);return}if(selection.edges[0]!==id)selectEdge(id);
   drag={type:'endpoint',id,h:target.dataset.handle,preview:p,hoverId:null,before:JSON.stringify(doc)};
  }else if(kind==='node'){
   selectNode(id,e.shiftKey);
   if(!e.shiftKey&&selection.nodes.includes(id)){drag={type:'nodes',start:p,startClientX:e.clientX,startClientY:e.clientY,captured:false,hoverId:null,origin:selection.nodes.map(v=>{const n=doc.nodes.find(t=>t.id===v);return{id:v,x:n.x,y:n.y};}),before:JSON.stringify(doc)};}
  }else if(kind==='edge'){
-  selectEdge(id);
+  selectEdge(id,e.shiftKey);
  }else{
   if(!e.shiftKey)clearSel();
-  drag={type:'marquee',start:p,current:p,startClientX:e.clientX,startClientY:e.clientY,base:selection.nodes.slice()};
+  drag={type:'marquee',start:p,current:p,startClientX:e.clientX,startClientY:e.clientY,base:selection.nodes.slice(),baseEdges:selection.edges.slice()};
   renderOverlay();renderInspector();hint();
  }
  // Do not capture simple node clicks: SVG capture would suppress native double-click.
@@ -721,6 +867,21 @@ svg.addEventListener('pointermove',e=>{
  if(drag.type==='endpoint'){drag.preview=p;const edge=doc.edges.find(t=>t.id===drag.id);drag.hoverId=edge?(endpointTarget(p,edge,drag.h)?.id??null):null;}
  renderCanvas();
 });
+// Test the same cubic used for display. Subdivide only spans near the selection box.
+function edgeInBox(edge,left,top,right,bottom){
+ const g=geom(edge);if(!g)return false;
+ const [ax,ay,bx,by,cx,cy,dx,dy]=g.d.match(/-?[0-9]+(?:[.][0-9]+)?/g).map(Number);
+ const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+ function hit(a,b,c,d,depth){
+  const x0=Math.min(a[0],b[0],c[0],d[0]),x1=Math.max(a[0],b[0],c[0],d[0]);
+  const y0=Math.min(a[1],b[1],c[1],d[1]),y1=Math.max(a[1],b[1],c[1],d[1]);
+  if(x1<left||x0>right||y1<top||y0>bottom)return false;
+  if((x0>=left&&x1<=right&&y0>=top&&y1<=bottom)||depth>=18||Math.max(x1-x0,y1-y0)<.4)return true;
+  const u=mid(a,b),v=mid(b,c),w=mid(c,d),m=mid(u,v),n=mid(v,w),o=mid(m,n);
+  return hit(a,u,m,o,depth+1)||hit(o,n,w,d,depth+1);
+ }
+ return hit([ax,ay],[bx,by],[cx,cy],[dx,dy],0);
+}
 function stopPointer(e,cancel=false){
  if(e.pointerType==='touch'){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;}
  const d=drag;drag=null;svg.classList.remove('is-dragging');
@@ -729,7 +890,10 @@ function stopPointer(e,cancel=false){
   if(d.moved&&!cancel){
    const x1=Math.min(d.start.x,d.current.x),x2=Math.max(d.start.x,d.current.x),y1=Math.min(d.start.y,d.current.y),y2=Math.max(d.start.y,d.current.y);
    const hits=doc.nodes.filter(n=>{const w=Math.max(0,Math.min(x2,n.x+n.w)-Math.max(x1,n.x)),h=Math.max(0,Math.min(y2,n.y+n.h)-Math.max(y1,n.y));return w*h>0;}).map(n=>n.id);
-   selection={nodes:[...new Set([...d.base,...hits])],edge:null};
+   if(d.baseEdges.length||(!hits.length&&!d.base.length)){
+    const lines=doc.edges.filter(e=>edgeInBox(e,x1,y1,x2,y2)).map(e=>e.id);
+    selection={nodes:[],edges:[...new Set([...d.baseEdges,...lines])]};
+   }else selection={nodes:[...new Set([...d.base,...hits])],edges:[]};
   }
   renderOverlay();renderInspector();hint();return;
  }
@@ -746,11 +910,11 @@ function stopPointer(e,cancel=false){
    if(linked){
     // Also clear duplicates made previously with the manual arrow tool.
     doc.edges=doc.edges.filter(link=>!(link.from===source.id&&link.to===target.id));
-    selection={nodes:[source.id],edge:null};
+    selection={nodes:[source.id],edges:[]};
    }else{
     const edge={id:uid(),from:source.id,to:target.id,o1:{x:0,y:0},o2:{x:0,y:0},direction:'forward',dash:false,width:DEFAULT_EDGE_WIDTH};
     doc.edges.push(edge);straight(edge);
-    selection={nodes:[],edge:edge.id};
+    selection={nodes:[],edges:[edge.id]};
    }
    history(d.before);render();return;
   }
@@ -772,13 +936,16 @@ function stopPointer(e,cancel=false){
  else if(d.before&&d.moved)history(d.before);
  if(d.moved||cancel)render();else renderOverlay();
 }
-svg.addEventListener('pointerup',e=>{const moved=!!drag?.moved;stopPointer(e);if(e.pointerType==='touch'&&!moved){
- const target=e.target.closest('[data-kind]');if(target?.dataset.kind==='node'&&mode==='select'){
-  const now=Date.now();if(lastTap&&lastTap.id===target.dataset.id&&now-lastTap.time<360)openEditor(target.dataset.id);lastTap={id:target.dataset.id,time:now};
- }
-}});
-svg.addEventListener('pointercancel',e=>stopPointer(e,true));
-svg.addEventListener('dblclick',e=>{const target=e.target.closest('[data-kind]');if(target?.dataset.kind==='node')openEditor(target.dataset.id);else if(!target&&mode==='select')newNode(worldAt(e.clientX,e.clientY));});
+svg.addEventListener('pointerup',e=>{
+ const action=drag,ok=action&&!action.moved&&mode==='select'&&!e.shiftKey&&e.button===0&&!pinch;
+ stopPointer(e);
+ if(!ok||!['nodes','marquee'].includes(action.type)){lastTap=null;return}
+ const id=action.type==='nodes'?action.origin[0]?.id:null,now=performance.now(),x=e.clientX,y=e.clientY;
+ if(lastTap&&lastTap.id===id&&now-lastTap.time<480&&Math.hypot(lastTap.x-x,lastTap.y-y)<(e.pointerType==='touch'?14:6)){
+ lastTap=null;if(id)openEditor(id);else newNode(worldAt(x,y))
+ }else lastTap={id,time:now,x,y}
+});
+svg.addEventListener('pointercancel',e=>{lastTap=null;stopPointer(e,true)});
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,camera.z*Math.exp(-e.deltaY*.0012));},{passive:false});
 svg.addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -802,13 +969,13 @@ function toggleSelectedHighlight(color){
 $('fitBtn').onclick=fit;
 
 $('sidebarToggle').onclick=()=>{$('sidebar').classList.toggle('open');$('sidebarToggle').textContent=$('sidebar').classList.contains('open')?'✕ 닫기':'⚙ 설정';};
-$('saveBtn').onclick=()=>{finishEdit(true);download('PBT_curve_map.json',JSON.stringify(doc,null,2),'application/json;charset=utf-8');};
+$('saveBtn').onclick=()=>{finishEdit(true);download('PBT_Project.json',JSON.stringify(project(),null,2),'application/json;charset=utf-8');};
 $('openBtn').onclick=()=>{$('fileInput').value='';$('fileInput').click();};
-$('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=normalizeNodeSizes(sanitizeImport(JSON.parse(await f.text())));mutate(()=>{doc=d;clearSel();});fit();}catch(err){alert('파일을 불러올 수 없습니다.\n'+err.message);}});
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const next=decode(JSON.parse(await f.text()));change(()=>{bundle=next});}catch(err){alert('파일을 불러올 수 없습니다.\n'+err.message);}});
 $('svgBtn').onclick=()=>download('PBT_curve_map.svg',svgExport(),'image/svg+xml;charset=utf-8');
 $('pngBtn').onclick=pngExport;
-$('newBtn').onclick=()=>{if(!confirm('현재 도식을 비우고 새 문서를 만들까요? 이전 상태는 실행 취소로 복구할 수 있습니다.'))return;mutate(()=>{doc=emptyDoc();clearSel();});fit();};
-$('exampleBtn').onclick=()=>{if(doc.nodes.length&&!confirm('기본 예제로 현재 도식을 교체할까요?\n저장하지 않은 작업은 먼저 JSON으로 저장하세요.'))return;mutate(()=>{doc=addSample();clearSel();});fit();};
+$('newBtn').onclick=()=>{if(!confirm('전체 프로젝트를 비우고 새 문서를 만들까요? 이전 상태는 실행 취소로 복구할 수 있습니다.'))return;change(()=>{bundle=single(emptyDoc())});};
+$('exampleBtn').onclick=()=>{if(doc.nodes.length&&!confirm('기본 예제로 전체 프로젝트를 교체할까요?\n저장하지 않은 작업은 먼저 JSON으로 저장하세요.'))return;change(()=>{bundle=sampleProject()});};
 $('showZones').addEventListener('change',e=>mutate(()=>{doc.showZones=e.target.checked;}));
 $('showGrid').addEventListener('change',e=>mutate(()=>{doc.showGrid=e.target.checked;}));
 $('zoneNamesBtn').onclick=()=>{$('zoneFields').innerHTML=doc.zones.map((t,i)=>`<label>${i+1}번 영역<input data-zone="${i}" maxlength="60" value="${esc(t)}" /></label>`).join('');$('zoneDialog').style.display='flex';};
@@ -842,9 +1009,9 @@ $('inspector').addEventListener('input',event=>{
  const rawValue=Number(event.target.value);
  const value=event.target.dataset.keyboardAdjusting==='true'?rawValue:snapSliderValue(rawValue,DEFAULT_EDGE_WIDTH,0.35);
  if(value!==rawValue)event.target.value=String(value);
- const e=doc.edges.find(t=>t.id===selection.edge);if(!e)return;
- e.width=clamp(value,MIN_EDGE_WIDTH,MAX_EDGE_WIDTH);
- const out=$('insEdgeWidthValue');if(out)out.textContent=e.width.toFixed(1);
+ const width=clamp(value,MIN_EDGE_WIDTH,MAX_EDGE_WIDTH);
+ for(const e of selectedEdges())e.width=width;
+ const out=$('insEdgeWidthValue');if(out)out.textContent=width.toFixed(1);
  renderLinks();renderOverlay();
 });
 $('inspector').addEventListener('change',e=>{
@@ -864,7 +1031,7 @@ $('inspector').addEventListener('change',e=>{
   syncFontStepper(nodes);return;
  }
  const n=selection.nodes.length===1?doc.nodes.find(t=>t.id===selection.nodes[0]):null;
- const ed=selection.edge?doc.edges.find(t=>t.id===selection.edge):null;
+ const edges=selectedEdges();
  if(n&&['insWidth','insHeight'].includes(e.target.id))mutate(()=>{
   if(e.target.id==='insWidth')setNodeWidth(n,clamp(Number(e.target.value)||n.w,90,900));
   if(e.target.id==='insHeight')setManualNodeHeight(n,clamp(Number(e.target.value)||n.h,55,900));
@@ -875,9 +1042,9 @@ $('inspector').addEventListener('change',e=>{
    const min=key==='w'?90:55;
    mutate(()=>{for(const node of doc.nodes){if(!selection.nodes.includes(node.id))continue;const size=snapNodeSize(value,min);if(key==='h')setManualNodeHeight(node,size);else setNodeWidth(node,size);}});
  }
- if(ed&&['insDir','insDash'].includes(e.target.id))mutate(()=>{
+ if(edges.length&&['insDir','insDash'].includes(e.target.id))mutate(()=>{for(const ed of edges){
   if(e.target.id==='insDir')ed.direction=e.target.value;
-  if(e.target.id==='insDash')ed.dash=e.target.checked;
+  if(e.target.id==='insDash')ed.dash=e.target.checked;}
  });
 });
 $('inspector').addEventListener('click',e=>{const btn=e.target.closest('[data-ins-action]');if(!btn)return;const action=btn.dataset.insAction;
@@ -889,14 +1056,14 @@ $('inspector').addEventListener('click',e=>{const btn=e.target.closest('[data-in
  if(action==='delete'){deleteSelection();return;}
  if(action==='duplicate'){duplicateSelected();return;}
  if(action==='edit'){if(selection.nodes[0])openEditor(selection.nodes[0]);return;}
- const ed=doc.edges.find(t=>t.id===selection.edge);if(!ed)return;
- if(action==='straight')mutate(()=>straight(ed));
- if(action==='curve')mutate(()=>autoCurve(ed,55));
- if(action==='reverse')mutate(()=>{const before=geom(ed),oldFrom=ed.from,oldFromAnchor=ed.fromAnchor,oldToAnchor=ed.toAnchor;
+ const edges=selectedEdges();if(!edges.length)return;
+ if(action==='straight')mutate(()=>edges.forEach(ed=>straight(ed)));
+ if(action==='curve')mutate(()=>edges.forEach(ed=>autoCurve(ed,55)));
+ if(action==='reverse')mutate(()=>{for(const ed of edges){const before=geom(ed),oldFrom=ed.from,oldFromAnchor=ed.fromAnchor,oldToAnchor=ed.toAnchor;
   ed.from=ed.to;ed.to=oldFrom;
   if(oldToAnchor)ed.fromAnchor=oldToAnchor;else delete ed.fromAnchor;
   if(oldFromAnchor)ed.toAnchor=oldFromAnchor;else delete ed.toAnchor;
-  const after=geom(ed);if(before&&after){ed.o1={x:before.c2.x-after.p0.x,y:before.c2.y-after.p0.y};ed.o2={x:before.c1.x-after.p3.x,y:before.c1.y-after.p3.y};}
+  const after=geom(ed);if(before&&after){ed.o1={x:before.c2.x-after.p0.x,y:before.c2.y-after.p0.y};ed.o2={x:before.c1.x-after.p3.x,y:before.c1.y-after.p3.y};}}
  });
 });
 window.addEventListener('keydown',e=>{
@@ -906,7 +1073,7 @@ window.addEventListener('keydown',e=>{
  if(meta&&key==='y'){e.preventDefault();redo();return;}
  if(meta&&key==='s'){e.preventDefault();$('saveBtn').click();return;}
  if(meta&&key==='d'){e.preventDefault();duplicateSelected();return;}
- if(meta&&key==='a'){e.preventDefault();selection={nodes:doc.nodes.map(n=>n.id),edge:null};renderOverlay();renderInspector();hint();return;}
+ if(meta&&key==='a'){e.preventDefault();selection={nodes:doc.nodes.map(n=>n.id),edges:[]};renderOverlay();renderInspector();hint();return;}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSelection();return;}
  if(e.key==='Escape'){connectFrom=null;clearSel();setMode('select');render();return;}
  if(e.code==='Space'&&!e.repeat){e.preventDefault();spaceHeld=true;return;}
@@ -917,14 +1084,8 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.code==='Space')spaceHeld=false;});
 window.addEventListener('blur',()=>{spaceHeld=false;});
 window.addEventListener('resize',updateView);
-try{
- const saved=localStorage.getItem('pbt-curve-map-v1');
- doc=saved?sanitizeImport(JSON.parse(saved)):addSample();
- // 기존에 수정 없이 저장했던 구버전 영어 예제만 교체합니다.
- // 사용자가 직접 수정한 문서는 자동으로 덮어쓰지 않습니다.
- if(saved&&(isUntouchedLegacySample(doc)||isUnedited17PtExample(doc)||isUneditedPreviousBuiltin(doc)||isUneditedPreviousV20Builtin(doc)||isUnedited20PtGridExample(doc))){doc=addSample();persist();}
- else if(saved)normalizeNodeSizes(doc);
-}catch(err){doc=addSample();}
+try{const data=localStorage.getItem(key3);bundle=data?decode(JSON.parse(data)):sampleProject()}catch(err){bundle=sampleProject()}
+activate();
 render();requestAnimationFrame(fit);
 })();
 </script>
