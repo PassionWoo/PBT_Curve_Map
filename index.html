@@ -622,9 +622,7 @@ if(!Array.isArray(o.views)||!o.views.length)throw Error('지도 목록을 확인
 const ids=new Set(),views=o.views.map(x=>{if(!x.id||ids.has(x.id))throw Error('하위 네트워크 ID 오류');ids.add(x.id);return {id:x.id,title:String(x.title||'하위 네트워크'),map:normalizeNodeSizes(sanitizeImport(x.map))}});
 const idx=views.findIndex(x=>x.id==='overall');if(idx>0)views.unshift(...views.splice(idx,1));
 views[0].title='기본 네트워크';
-for(const x of views.slice(1))mergeInto(views[0].map,x.map);
 return {format:'pbt-curve-map-project',version:1,views,defaultView:ids.has(o.defaultView)?o.defaultView:views[0].id}}
-function mergeInto(m,part){for(const k of ['nodes','edges']){const ids=new Set(m[k].map(n=>n.id));for(const item of part[k])if(!ids.has(item.id))m[k].push(clone(item))}}
 function active(){return bundle.views.find(x=>x.id===bundle.defaultView)}
 function project(){active().map=doc;return bundle}
 function closeMenu(){menu.hidden=true;trigger.setAttribute('aria-expanded','false')}
@@ -637,16 +635,7 @@ function rewind(src,dst){finishEdit(true);if(!src.length)return;dst.push(JSON.st
 function history(before){
  if(before===JSON.stringify(doc))return false;
  const old=JSON.parse(before),view=active();view.map=old;stash(JSON.stringify(bundle));view.map=doc;
- const root=bundle.views[0],changed=new Map(doc.nodes.map(n=>[n.id,n])),existing=new Map(old.nodes.map(n=>[n.id,n]));
- if(view!==root)mergeInto(root.map,doc);
- const rootIds=new Set(root.map.nodes.map(n=>n.id));
- for(const other of bundle.views){if(other===view)continue;
- let m=other.map;
- if(view===root){m.nodes=m.nodes.filter(n=>rootIds.has(n.id));const keep=new Set(doc.edges.map(e=>e.id));m.edges=m.edges.filter(e=>keep.has(e.id)&&rootIds.has(e.from)&&rootIds.has(e.to))}
- for(const n of m.nodes){const x=changed.get(n.id);if(x&&existing.has(n.id)&&x.text!==existing.get(n.id).text){n.text=x.text;syncNodeHeight(n)}}
- const links=new Map(doc.edges.map(e=>[e.id,e])),local=new Set(m.nodes.map(n=>n.id));
- m.edges=m.edges.filter(e=>{const x=links.get(e.id);if(!x)return true;if(!local.has(x.from)||!local.has(x.to))return false;e.from=x.from;e.to=x.to;e.direction=x.direction;return true})
- }persist();return true}
+ persist();return true}
 function showMenu(){
  finishEdit(true);const index=bundle.views.indexOf(active()),rect=trigger.getBoundingClientRect();
  menu.hidden=false;trigger.setAttribute('aria-expanded','true');menu.style.top=rect.bottom+5+'px';menu.style.left=Math.max(6,Math.min(rect.left,innerWidth-menu.offsetWidth-6))+'px';menu.innerHTML='';
@@ -663,7 +652,7 @@ function showMenu(){
  arrow.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="display:block;margin:auto;transform:rotate('+(k<0?0:180)+'deg)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V2M3 7l5-5 5 5"/></svg>';}
  tool('삭제',()=>{if(confirm('이 하위 네트워크만 삭제할까요? 기본 네트워크는 유지됩니다.'))change(()=>{bundle.views.splice(index,1);bundle.defaultView=bundle.views[0].id})},!index);
  btn('선택 항목으로 하위 네트워크 만들기',()=>create('selection'),!selection.nodes.length);
- const info=document.createElement('small');info.textContent='노드 이름은 공유되며 위치는 네트워크별로 저장됩니다. 기본 네트워크에서 노드를 삭제하면 하위 네트워크에서도 삭제됩니다.';menu.append(info)}
+}
 trigger.onclick=()=>menu.hidden?showMenu():closeMenu();
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
